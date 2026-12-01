@@ -187,7 +187,7 @@
     <select id="inMainDev" title="Kontaktor / VFD Katalog Schneider 2025" style="max-width:148px;"></select>
     <select id="inTor" title="TOR Katalog Schneider 2025" style="max-width:135px;"></select>
     <select id="inPwrCable" title="Pilihan Kabel Daya Setara" style="max-width:148px;"></select>
-    <select id="inCtrlCable" title="Pilihan Kabel Kontrol Setara" style="max-width:148px;"></select>
+    <select id="inCtrlCable" title="Pilihan Kabel Kontrol Internal Panel" style="max-width:148px;"></select>
 
     <input id="inQty" type="number" min="1" max="20" value="1" title="Jumlah Unit" style="width:44px;">
     <button id="btnSaveMotor" onclick="saveMotorForm()">+ Tambah</button>
@@ -222,13 +222,9 @@
 // =========================================================================
 const BREAKER_OPTIONS = [
   { val: 'AUTO', label: 'Breaker: Auto Katalog' },
-  // MCB 3P Acti9 iC60N (< 32A)
   ...[6,10,16,20,25].map(a => ({ val: `3P, 10kA, ${a}A|iC60N (A9F743${String(a).padStart(2,'0')})`, label: `MCB Acti9 iC60N 3P ${a}A 10kA` })),
-  // MCCB EasyPact EZC100N (>= 32A)
   ...[32,40,50,60,75,80,100].map(a => ({ val: `3P, 18kA, ${a}A|EZC100N3${a<100?'0'+a:a}`, label: `MCCB EZC100N 3P ${a}A 18kA` })),
-  // MCCB EasyPact EZC250N (25kA)
   ...[100,125,150,160,200,225,250].map(a => ({ val: `3P, 25kA, ${a}A|EZC250N3${a}`, label: `MCCB EZC250N 3P ${a}A 25kA` })),
-  // MCCB EasyPact EZC400N (36kA)
   ...[320,400].map(a => ({ val: `3P, 36kA, ${a}A|EZC400N3${a}N`, label: `MCCB EZC400N 3P ${a}A 36kA` }))
 ];
 
@@ -254,7 +250,7 @@ const TOR_OPTIONS = [
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D80..D150]` }))
 ];
 
-// Pilihan Kabel Daya Setara
+// Pilihan Kabel Daya Setara (ke Motor)
 const PWR_CABLE_OPTIONS = [
   { val: 'AUTO', label: 'Kabel Daya: Auto' },
   { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (DOL/VFD)' },
@@ -275,16 +271,13 @@ const PWR_CABLE_OPTIONS = [
   { val: '2x NYY 4x50mm²',  label: '2x NYY 4x50mm² (SD)' }
 ];
 
-// Pilihan Kabel Kontrol Setara
+// Pilihan Kabel Kontrol Setara (Internal Panel)
 const CTRL_CABLE_OPTIONS = [
   { val: 'AUTO', label: 'Kabel Kontrol: Auto' },
   { val: 'NYAF 0.75mm²',      label: 'NYAF 0.75mm² (Panel)' },
   { val: 'NYAF 1.5mm²',       label: 'NYAF 1.5mm² (Panel)' },
   { val: 'NYAF 2.5mm²',       label: 'NYAF 2.5mm² (Panel)' },
-  { val: 'NYYHY 4x1.5mm²',    label: 'NYYHY 4x1.5mm² (Field)' },
-  { val: 'NYYHY 7x1.5mm²',    label: 'NYYHY 7x1.5mm² (Field)' },
-  { val: 'NYYHY 10x1.5mm²',   label: 'NYYHY 10x1.5mm² (Field)' },
-  { val: 'LIYCY 2x2x0.75mm²', label: 'LIYCY 2x2x0.75mm² (VSD/Analog)' }
+  { val: 'LIYCY 2x2x0.75mm²', label: 'LIYCY 2x2x0.75mm² (VSD)' }
 ];
 
 // Tabel Otomatis Katalog Schneider (<32A -> iC60N 10kA | >=32A -> EZC100N 18kA)
@@ -553,7 +546,7 @@ function importExcel(e) {
 }
 
 // =========================================================================
-// RENDER SVG SLD (MOTOR DIGESER TURUN & LABEL KABEL DAYA + KONTROL JELAS)
+// RENDER SVG SLD (KABEL KONTROL DI INTERNAL PANEL Q->KONTAKTOR, MOTOR TURUN)
 // =========================================================================
 function titleBlockHTML(sheetNo, totalSheets, subtitle) {
   const proj = document.getElementById('inProj').value || 'MOTOR CONTROL CENTER';
@@ -601,13 +594,13 @@ function renderFeederSVG(m, idx, x) {
   const devTitle = isSD ? `K${num}M, K${num}D, K${num}Y (SD)` : (c.starter === 'VSD' ? `VSD-${num}` : `K${num}M (DOL)`);
 
   const torSVG = hasTor ? `
-      <line x1="${x}" y1="214" x2="${x}" y2="232" stroke="#000" stroke-width="1.6"/>
-      <rect x="${x-46}" y="232" width="92" height="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
-      <text x="${x}" y="243" font-weight="bold" font-size="8.2">TOR-${num}</text>
-      <text x="${x}" y="253" font-size="7.8">${c.tor}</text>
-      <line x1="${x}" y1="258" x2="${x}" y2="288" stroke="#000" stroke-width="1.6"/>
+      <line x1="${x}" y1="226" x2="${x}" y2="244" stroke="#000" stroke-width="1.6"/>
+      <rect x="${x-46}" y="244" width="92" height="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+      <text x="${x}" y="255" font-weight="bold" font-size="8.2">TOR-${num}</text>
+      <text x="${x}" y="265" font-size="7.8">${c.tor}</text>
+      <line x1="${x}" y1="270" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>
   ` : `
-      <line x1="${x}" y1="214" x2="${x}" y2="288" stroke="#000" stroke-width="1.6"/>
+      <line x1="${x}" y1="226" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>
   `;
 
   return `
@@ -625,38 +618,38 @@ function renderFeederSVG(m, idx, x) {
       <text x="${x-16}" y="136" text-anchor="end" font-size="7.8">${c.breaker}</text>
       <text x="${x-16}" y="146" text-anchor="end" font-size="7.5">(${c.bModel})</text>
 
-      <!-- MCB Kontrol (Q) -->
+      <!-- MCB Kontrol (Q) + Kabel Kontrol Internal Panel ke Kontaktor/VFD -->
       <rect x="${x+22}" y="116" width="16" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1.2"/>
       <text x="${x+42}" y="126" text-anchor="start" fill="#b91c1c" font-weight="bold">Q-${num}</text>
       <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
+      <line x1="${x+30}" y1="140" x2="${x+30}" y2="188" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
+      <text x="${x+34}" y="164" text-anchor="start" fill="#b91c1c" font-size="7.3" font-weight="600">${c.ctrl}</text>
 
       <!-- Kotak Kontaktor / VFD -->
-      <line x1="${x}" y1="148" x2="${x}" y2="176" stroke="#000" stroke-width="1.6"/>
-      <rect x="${x-64}" y="176" width="128" height="38" rx="2" fill="#f8fafc" stroke="#000" stroke-width="1.5"/>
-      <text x="${x}" y="191" font-weight="bold" font-size="8.2">${devTitle}</text>
-      <text x="${x}" y="205" font-size="8.2">${c.contactor}</text>
+      <line x1="${x}" y1="148" x2="${x}" y2="188" stroke="#000" stroke-width="1.6"/>
+      <rect x="${x-64}" y="188" width="128" height="38" rx="2" fill="#f8fafc" stroke="#000" stroke-width="1.5"/>
+      <text x="${x}" y="203" font-weight="bold" font-size="8.2">${devTitle}</text>
+      <text x="${x}" y="217" font-size="8.2">${c.contactor}</text>
 
-      <!-- TOR & Terminal XP (y=288) -->
+      <!-- TOR & Terminal XP (y=298) -->
       ${torSVG}
-      <circle cx="${x}" cy="288" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
-      <text x="${x+8}" y="291" text-anchor="start" font-weight="bold">XP-${num}</text>
+      <circle cx="${x}" cy="298" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
+      <text x="${x+8}" y="301" text-anchor="start" font-weight="bold">XP-${num}</text>
 
-      <!-- Ruang Kabel Daya & Kabel Kontrol -->
-      <line x1="${x}" y1="292" x2="${x}" y2="360" stroke="#000" stroke-width="1.6"/>
-      <line x1="${x+5}" y1="292" x2="${x+5}" y2="360" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
-      <text x="${x+10}" y="314" text-anchor="start" font-size="7.8" font-weight="600" fill="#0f172a">Pwr: ${c.pwr}</text>
-      <text x="${x+10}" y="328" text-anchor="start" font-size="7.6" font-weight="600" fill="#b91c1c">Ctrl: ${c.ctrl}</text>
+      <!-- Jalur Kabel Daya Lapangan ke Motor (Hanya Kabel Daya, Motor digeser ke cy=392) -->
+      <line x1="${x}" y1="302" x2="${x}" y2="374" stroke="#000" stroke-width="1.6"/>
+      <text x="${x+8}" y="338" text-anchor="start" font-size="8" font-weight="600" fill="#0f172a">${c.pwr}</text>
 
       <!-- Simbol Motor 3~ -->
-      <circle cx="${x}" cy="378" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
-      <text x="${x}" y="377" font-weight="bold" font-size="11">M</text>
-      <text x="${x}" y="388" font-size="8.5">3~</text>
+      <circle cx="${x}" cy="392" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
+      <text x="${x}" y="391" font-weight="bold" font-size="11">M</text>
+      <text x="${x}" y="402" font-size="8.5">3~</text>
 
       <!-- Label Beban -->
-      <text x="${x}" y="411" font-weight="bold" font-size="9.2">${m.name}</text>
-      <text x="${x}" y="423" font-size="7.8">${m.spec}</text>
-      <text x="${x}" y="435" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Status: ${m.status}</text>
-      <text x="${x}" y="447" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
+      <text x="${x}" y="424" font-weight="bold" font-size="9.2">${m.name}</text>
+      <text x="${x}" y="436" font-size="7.8">${m.spec}</text>
+      <text x="${x}" y="448" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Status: ${m.status}</text>
+      <text x="${x}" y="460" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
     </g>`;
 }
 
@@ -721,7 +714,7 @@ function renderAll() {
       <div class="sheet">
         <div class="frame">
           <div class="canvas-area">
-            <svg viewBox="0 0 1060 465" width="100%" height="100%">
+            <svg viewBox="0 0 1060 475" width="100%" height="100%">
               ${incomingSVG}
               <line x1="28" y1="82" x2="1032" y2="82" stroke="#000" stroke-width="3"/>
               <text x="${busbarLabelX}" y="75" font-size="8.5" font-weight="bold">MAIN BUSBAR 380V, 3~, 50Hz (${inc.bus})</text>
