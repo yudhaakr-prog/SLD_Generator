@@ -9,7 +9,7 @@
   * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
   body { margin: 0; background: #1e293b; color: #0f172a; }
 
-  /* Control Panel */
+  /* Control Panel (UI Konfigurasi Bahasa Indonesia) */
   .panel-ui {
     background: #0f172a; color: #f8fafc; padding: 12px 16px;
     border-bottom: 2px solid #38bdf8;
@@ -46,7 +46,7 @@
   table.ed-tbl tr:hover { background: #263349; }
   .ed-btn { padding: 2px 6px !important; font-size: 10.5px !important; margin: 0 1px; }
 
-  /* Lembar Gambar A3 Landscape */
+  /* Lembar Gambar A3 Landscape (Output Bahasa Inggris) */
   .sheet {
     width: 420mm; height: 297mm; background: #ffffff;
     margin: 14px auto; padding: 7mm; position: relative;
@@ -93,16 +93,16 @@
 <body>
 
 <div class="panel-ui">
-  <!-- Baris 1: Info Proyek & Pilihan Incoming Utama (MCCB EZC / ACB MVS / MTZ) -->
+  <!-- Baris 1: Info Proyek & Pilihan Incoming Utama -->
   <div class="row-bar">
     <strong style="color:#38bdf8; font-size:13px;">SLD PDF GENERATOR</strong>
-    <input id="inProj" placeholder="Project Title" value="WATER TREATMENT & UF SYSTEM" style="width:185px;" oninput="renderAll()">
-    <input id="inPanel" placeholder="Panel Tag" value="QX-01 MCC PANEL" style="width:125px;" oninput="renderAll()">
-    <input id="inDocNo" placeholder="Doc No" value="SLD-MCC-001" style="width:105px;" oninput="renderAll()">
+    <input id="inProj" placeholder="Judul Proyek" value="WATER TREATMENT & UF SYSTEM" style="width:185px;" oninput="renderAll()">
+    <input id="inPanel" placeholder="Tag Panel" value="QX-01 MCC PANEL" style="width:125px;" oninput="renderAll()">
+    <input id="inDocNo" placeholder="No. Dokumen" value="SLD-MCC-001" style="width:105px;" oninput="renderAll()">
 
     <label>Incoming Pusat (QX-00):</label>
     <select id="inIncomingMode" onchange="renderAll()" style="max-width:295px;">
-      <option value="AUTO">Auto Sizing (EZC Tipe N / ACB MVS)</option>
+      <option value="AUTO">Otomatis (EZC Tipe N / ACB MVS)</option>
       <optgroup label="MCCB EasyPact EZC Tipe N (4P)">
         <option value="EZC100N|4P, 18kA, 100A|100A|MCCB">MCCB EZC100N 4P 100A 18kA</option>
         <option value="EZC250N|4P, 25kA, 160A|250A|MCCB">MCCB EZC250N 4P 160A 25kA</option>
@@ -140,13 +140,13 @@
       </optgroup>
     </select>
 
-    <button class="print-btn" onclick="printSheets()">Export / Save PDF (A3)</button>
+    <button class="print-btn" onclick="printSheets()">Ekspor / Simpan PDF (A3)</button>
   </div>
 
   <!-- Baris 2: Form Tambah / Edit Beban -->
   <div class="row-bar">
     <input id="inName" placeholder="Nama Beban (mis: Pump UF-01)" value="Pump UF-01" style="width:130px;">
-    <input id="inSpec" placeholder="Spesifikasi (mis: 120 m3/jam; head 35 m)" value="120 m3/jam; head 35 m" style="width:150px;">
+    <input id="inSpec" placeholder="Spesifikasi (mis: 120 m3/h; head 35 m)" value="120 m3/h; head 35 m" style="width:150px;">
     <select id="inKw" onchange="syncManualSelectors()">
       <option value="0.75">0.75 kW</option>
       <option value="1">1 kW</option>
@@ -172,14 +172,14 @@
       <option value="160">160 kW</option>
     </select>
     <select id="inStarter" onchange="syncManualSelectors()">
-      <option value="AUTO">Starter: Auto</option>
+      <option value="AUTO">Starter: Otomatis</option>
       <option value="SD">Star-Delta (SD)</option>
       <option value="DOL">Direct On Line (DOL)</option>
       <option value="VSD">Inverter (VSD)</option>
     </select>
     <select id="inStatus">
-      <option value="Continuous">Continuous</option>
-      <option value="Standby">Standby</option>
+      <option value="Continuous">Continuous (Operasi)</option>
+      <option value="Standby">Standby (Cadangan)</option>
     </select>
 
     <!-- Override Katalog Komponen & Kabel Setara -->
@@ -194,14 +194,14 @@
     <button id="btnCancelEdit" class="sec-btn" onclick="cancelEdit()" style="display:none;">Batal</button>
 
     <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)">
-    <button class="sec-btn" onclick="document.getElementById('excelFile').click()">Import Excel</button>
-    <button class="sec-btn" onclick="downloadTemplate()">Template</button>
+    <button class="sec-btn" onclick="document.getElementById('excelFile').click()">Impor Excel</button>
+    <button class="sec-btn" onclick="downloadTemplate()">Templat</button>
     <button class="sec-btn" onclick="toggleDrawer()">Daftar (<span id="motorCount">0</span>)</button>
     <button class="danger-btn" onclick="clearMotors()">Reset</button>
   </div>
 </div>
 
-<!-- Tabel Daftar Beban untuk Edit / Hapus / Urutkan -->
+<!-- Tabel Daftar Beban untuk Edit / Hapus / Urutkan (Bahasa Indonesia) -->
 <div class="editor-drawer" id="editorDrawer">
   <table class="ed-tbl">
     <thead>
@@ -221,7 +221,7 @@
 // DATABASE KATALOG SCHNEIDER 2025 (<32A: Acti9 iC60N | >=32A: EasyPact EZC)
 // =========================================================================
 const BREAKER_OPTIONS = [
-  { val: 'AUTO', label: 'Breaker: Auto Katalog' },
+  { val: 'AUTO', label: 'Breaker: Otomatis' },
   ...[6,10,16,20,25].map(a => ({ val: `3P, 10kA, ${a}A|iC60N (A9F743${String(a).padStart(2,'0')})`, label: `MCB Acti9 iC60N 3P ${a}A 10kA` })),
   ...[32,40,50,60,75,80,100].map(a => ({ val: `3P, 18kA, ${a}A|EZC100N3${a<100?'0'+a:a}`, label: `MCCB EZC100N 3P ${a}A 18kA` })),
   ...[100,125,150,160,200,225,250].map(a => ({ val: `3P, 25kA, ${a}A|EZC250N3${a}`, label: `MCCB EZC250N 3P ${a}A 25kA` })),
@@ -229,7 +229,7 @@ const BREAKER_OPTIONS = [
 ];
 
 const MAIN_DEV_OPTIONS = [
-  { val: 'AUTO', label: 'Kontaktor / VFD: Auto' },
+  { val: 'AUTO', label: 'Kontaktor / VFD: Otomatis' },
   ...['LC1D09M7','LC1D12M7','LC1D18M7','LC1D25M7','LC1D32M7','LC1D38M7','LC1D40AM7','LC1D50AM7','LC1D65AM7','LC1D80M7','LC1D95M7','LC1D115M7','LC1D150M7']
     .map(c => ({ val: `${c} (3x)`, label: `SD: 3x ${c}` })),
   ...['LC1D09M7','LC1D12M7','LC1D18M7','LC1D25M7','LC1D32M7','LC1D38M7','LC1D40AM7','LC1D50AM7','LC1D65AM7','LC1D80M7','LC1D95M7']
@@ -240,7 +240,7 @@ const MAIN_DEV_OPTIONS = [
 ];
 
 const TOR_OPTIONS = [
-  { val: 'AUTO', label: 'TOR: Auto Katalog' },
+  { val: 'AUTO', label: 'TOR: Otomatis' },
   { val: 'NONE', label: 'Tanpa TOR (Built-in VFD)' },
   ...[['0.10-0.16A','LRD01'],['0.16-0.25A','LRD02'],['0.25-0.40A','LRD03'],['0.40-0.63A','LRD04'],['0.63-1A','LRD05'],['1-1.6A','LRD06'],['1.6-2.5A','LRD07'],['2.5-4A','LRD08'],['4-6A','LRD10'],['5.5-8A','LRD12'],['7-10A','LRD14'],['9-13A','LRD16'],['12-18A','LRD21'],['16-24A','LRD22'],['23-32A','LRD32'],['30-38A','LRD35']]
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D09..D38]` })),
@@ -252,7 +252,7 @@ const TOR_OPTIONS = [
 
 // Pilihan Kabel Daya Setara (ke Motor)
 const PWR_CABLE_OPTIONS = [
-  { val: 'AUTO', label: 'Kabel Daya: Auto' },
+  { val: 'AUTO', label: 'Kabel Daya: Otomatis' },
   { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (DOL/VFD)' },
   { val: 'NYY 4x4mm²',   label: 'NYY 4x4mm² (DOL/VFD)' },
   { val: 'NYY 4x6mm²',   label: 'NYY 4x6mm² (DOL/VFD)' },
@@ -273,7 +273,7 @@ const PWR_CABLE_OPTIONS = [
 
 // Pilihan Kabel Kontrol Setara (Internal Panel)
 const CTRL_CABLE_OPTIONS = [
-  { val: 'AUTO', label: 'Kabel Kontrol: Auto' },
+  { val: 'AUTO', label: 'Kabel Kontrol: Otomatis' },
   { val: 'NYAF 0.75mm²',      label: 'NYAF 0.75mm² (Panel)' },
   { val: 'NYAF 1.5mm²',       label: 'NYAF 1.5mm² (Panel)' },
   { val: 'NYAF 2.5mm²',       label: 'NYAF 2.5mm² (Panel)' },
@@ -384,20 +384,20 @@ function getIncomingSpec(kwCont) {
 
 // Data Default Proyek (14 Unit)
 let motors = [
-  { name: 'Pump UF-01', spec: '120 m3/jam; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-02', spec: '120 m3/jam; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-03', spec: '120 m3/jam; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-04', spec: '120 m3/jam; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-05', spec: '120 m3/jam; head 35 m', kw: 18.5, status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump BW-01', spec: '200 m3/jam; head 35 m', kw: 22,   status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump BW-02', spec: '200 m3/jam; head 35 m', kw: 22,   status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Dosing Pump-01', spec: '250 L/hour; 5 bar', kw: 1,    status: 'Continuous', starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Dosing Pump-02', spec: '250 L/hour; 5 bar', kw: 1,    status: 'Standby',    starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-01 (400 m3/h)', spec: '400 m3/jam; head 4500 mmaq', kw: 30, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-02 (400 m3/h)', spec: '400 m3/jam; head 4500 mmaq', kw: 30, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-03 (200 l/m)',  spec: '200 l/min; 7 bar',           kw: 3,  status: 'Continuous', starterPref: 'DOL',customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Transfer Pump-01', spec: '120 m3/jam; head 20 m', kw: 15, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Transfer Pump-02', spec: '120 m3/jam; head 20 m', kw: 15, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' }
+  { name: 'Pump UF-01', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump UF-02', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump UF-03', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump UF-04', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump UF-05', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump BW-01', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Pump BW-02', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Dosing Pump-01', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Continuous', starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Dosing Pump-02', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Standby',    starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Unit-01 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Unit-02 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Unit-03 (200 l/m)',  spec: '200 L/min; 7 bar',         kw: 3,  status: 'Continuous', starterPref: 'DOL',customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Transfer Pump-01', spec: '120 m3/h; head 20 m', kw: 15, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
+  { name: 'Transfer Pump-02', spec: '120 m3/h; head 20 m', kw: 15, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' }
 ];
 
 let editIndex = -1;
@@ -505,10 +505,10 @@ function toggleDrawer() {
 
 function downloadTemplate() {
   const wsData = [
-    ['Nama Beban', 'Spesifikasi', 'kW', 'Status', 'Starter', 'Kabel Daya', 'Kabel Kontrol'],
-    ['Pump UF-01', '120 m3/jam; head 35 m', 18.5, 'Continuous', 'SD', 'AUTO', 'AUTO'],
-    ['Pump UF-02', '120 m3/jam; head 35 m', 18.5, 'Standby', 'SD', 'AUTO', 'AUTO'],
-    ['Dosing Pump-01', '250 L/hour; 5 bar', 1, 'Continuous', 'DOL', 'AUTO', 'AUTO']
+    ['Load Name', 'Specification', 'kW', 'Status', 'Starter', 'Power Cable', 'Control Cable'],
+    ['Pump UF-01', '120 m3/h; head 35 m', 18.5, 'Continuous', 'SD', 'AUTO', 'AUTO'],
+    ['Pump UF-02', '120 m3/h; head 35 m', 18.5, 'Standby', 'SD', 'AUTO', 'AUTO'],
+    ['Dosing Pump-01', '250 L/h; 5 bar', 1, 'Continuous', 'DOL', 'AUTO', 'AUTO']
   ];
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -526,16 +526,16 @@ function importExcel(e) {
     const rows = XLSX.utils.sheet_to_json(ws);
     if (rows.length > 0) {
       motors = rows.map((r, idx) => ({
-        name: String(r['Nama Beban'] || r['Name'] || `Motor-${idx+1}`),
-        spec: String(r['Spesifikasi'] || r['Spec'] || '-'),
+        name: String(r['Load Name'] || r['Nama Beban'] || r['Name'] || `Motor-${idx+1}`),
+        spec: String(r['Specification'] || r['Spesifikasi'] || r['Spec'] || '-'),
         kw: parseFloat(r['kW'] || r['KW'] || 1),
         status: String(r['Status'] || 'Continuous').toLowerCase().includes('stand') ? 'Standby' : 'Continuous',
         starterPref: String(r['Starter'] || 'AUTO').toUpperCase(),
         customBreaker: 'AUTO',
         customMainDev: 'AUTO',
         customTor: 'AUTO',
-        customPwrCable: String(r['Kabel Daya'] || 'AUTO'),
-        customCtrlCable: String(r['Kabel Kontrol'] || 'AUTO')
+        customPwrCable: String(r['Power Cable'] || r['Kabel Daya'] || 'AUTO'),
+        customCtrlCable: String(r['Control Cable'] || r['Kabel Kontrol'] || 'AUTO')
       }));
       cancelEdit();
       renderAll();
@@ -546,31 +546,31 @@ function importExcel(e) {
 }
 
 // =========================================================================
-// RENDER SVG SLD (KABEL KONTROL DI INTERNAL PANEL Q->KONTAKTOR, MOTOR TURUN)
+// RENDER SVG SLD & MOTOR LOAD LIST (FULL ENGLISH DRAWING & SCHEDULE)
 // =========================================================================
 function titleBlockHTML(sheetNo, totalSheets, subtitle) {
   const proj = document.getElementById('inProj').value || 'MOTOR CONTROL CENTER';
   const panel = document.getElementById('inPanel').value || 'QX-01';
   const docNo = document.getElementById('inDocNo').value || 'SLD-001';
-  const today = new Date().toLocaleDateString('id-ID');
+  const today = new Date().toLocaleDateString('en-GB');
   return `
     <div class="title-block">
       <div>
         <div class="tb-box"><span class="tb-title">KEY PLAN</span>PANEL: <strong>${panel}</strong><br>380/220V, 3-PHASE, 4-WIRE, 50Hz</div>
-        <div class="tb-box"><span class="tb-title">NOTE</span>
+        <div class="tb-box"><span class="tb-title">GENERAL NOTES</span>
           1. ALL DIMENSIONS IN MM UNLESS SPECIFIED.<br>
           2. DOL : Direct On Line Starter<br>
           3. SD : Star-Delta Starter<br>
           4. VSD : Variable Speed Drive<br>
-          5. 1~ : 1 Phase, 220VAC Control<br>
-          6. 3~ : 3 Phase, 380VAC Power
+          5. 1~ : 1-Phase, 220VAC Control<br>
+          6. 3~ : 3-Phase, 380VAC Power
         </div>
       </div>
       <div>
         <div class="tb-box"><span class="tb-title">PROJECT TITLE</span>${proj}</div>
         <div class="tb-box"><span class="tb-title">DRAWING TITLE</span>SINGLE LINE DIAGRAM<br><strong>${subtitle}</strong></div>
         <div class="tb-grid">
-          <div><strong>PAPER</strong><br>A3</div>
+          <div><strong>SIZE</strong><br>A3</div>
           <div><strong>SCALE</strong><br>NTS</div>
         </div>
         <div class="tb-grid">
@@ -611,44 +611,44 @@ function renderFeederSVG(m, idx, x) {
       <line x1="${x+30}" y1="100" x2="${x+30}" y2="116" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
       <circle cx="${x+30}" cy="100" r="2.5" fill="#b91c1c"/>
 
-      <!-- Breaker Daya (QD) -->
+      <!-- Power Breaker (QD) -->
       <rect x="${x-12}" y="116" width="24" height="32" fill="#fff" stroke="#000" stroke-width="1.5"/>
       <path d="M ${x} 122 L ${x} 142 M ${x-5} 127 Q ${x} 132 ${x-5} 137" stroke="#000" stroke-width="1.2" fill="none"/>
       <text x="${x-16}" y="126" text-anchor="end" font-weight="bold">QD-${num}</text>
       <text x="${x-16}" y="136" text-anchor="end" font-size="7.8">${c.breaker}</text>
       <text x="${x-16}" y="146" text-anchor="end" font-size="7.5">(${c.bModel})</text>
 
-      <!-- MCB Kontrol (Q) + Kabel Kontrol Internal Panel ke Kontaktor/VFD -->
+      <!-- Control MCB (Q) + Internal Control Wiring to Contactor/VFD -->
       <rect x="${x+22}" y="116" width="16" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1.2"/>
       <text x="${x+42}" y="126" text-anchor="start" fill="#b91c1c" font-weight="bold">Q-${num}</text>
       <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
       <line x1="${x+30}" y1="140" x2="${x+30}" y2="188" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
       <text x="${x+34}" y="164" text-anchor="start" fill="#b91c1c" font-size="7.3" font-weight="600">${c.ctrl}</text>
 
-      <!-- Kotak Kontaktor / VFD -->
+      <!-- Contactor / VFD Box -->
       <line x1="${x}" y1="148" x2="${x}" y2="188" stroke="#000" stroke-width="1.6"/>
       <rect x="${x-64}" y="188" width="128" height="38" rx="2" fill="#f8fafc" stroke="#000" stroke-width="1.5"/>
       <text x="${x}" y="203" font-weight="bold" font-size="8.2">${devTitle}</text>
       <text x="${x}" y="217" font-size="8.2">${c.contactor}</text>
 
-      <!-- TOR & Terminal XP (y=298) -->
+      <!-- TOR & Terminal Block XP -->
       ${torSVG}
       <circle cx="${x}" cy="298" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
       <text x="${x+8}" y="301" text-anchor="start" font-weight="bold">XP-${num}</text>
 
-      <!-- Jalur Kabel Daya Lapangan ke Motor (Hanya Kabel Daya, Motor digeser ke cy=392) -->
+      <!-- Field Power Cable to Motor -->
       <line x1="${x}" y1="302" x2="${x}" y2="374" stroke="#000" stroke-width="1.6"/>
       <text x="${x+8}" y="338" text-anchor="start" font-size="8" font-weight="600" fill="#0f172a">${c.pwr}</text>
 
-      <!-- Simbol Motor 3~ -->
+      <!-- 3-Phase Motor Symbol -->
       <circle cx="${x}" cy="392" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
       <text x="${x}" y="391" font-weight="bold" font-size="11">M</text>
       <text x="${x}" y="402" font-size="8.5">3~</text>
 
-      <!-- Label Beban -->
+      <!-- Load Details -->
       <text x="${x}" y="424" font-weight="bold" font-size="9.2">${m.name}</text>
       <text x="${x}" y="436" font-size="7.8">${m.spec}</text>
-      <text x="${x}" y="448" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Status: ${m.status}</text>
+      <text x="${x}" y="448" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Duty: ${m.status}</text>
       <text x="${x}" y="460" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
     </g>`;
 }
@@ -656,8 +656,9 @@ function renderFeederSVG(m, idx, x) {
 function renderAll() {
   document.getElementById('motorCount').textContent = motors.length;
 
+  // Render tabel editor daftar beban (UI Bahasa Indonesia)
   document.getElementById('edTableBody').innerHTML = motors.length === 0
-    ? '<tr><td colspan="12">Belum ada beban motor. Silakan tambah beban atau import Excel.</td></tr>'
+    ? '<tr><td colspan="12">Belum ada beban motor. Silakan tambah beban atau impor Excel.</td></tr>'
     : motors.map((m, i) => {
         const num = String(i + 1).padStart(2, '0');
         const c = resolveMotorSpec(m);
@@ -697,14 +698,14 @@ function renderAll() {
 
     const incomingSVG = s === 0 ? `
       <g font-size="8.2">
-        <text x="28" y="20" font-weight="bold">FROM SOURCE 380V, 3~, 50Hz</text>
+        <text x="28" y="20" font-weight="bold">FROM POWER SOURCE 380V, 3~, 50Hz</text>
         <line x1="65" y1="25" x2="65" y2="82" stroke="#000" stroke-width="2.2"/>
         <rect x="43" y="34" width="44" height="24" fill="#fff" stroke="#000" stroke-width="1.6"/>
         <text x="65" y="45" text-anchor="middle" font-weight="bold">QX-00</text>
         <text x="65" y="54" text-anchor="middle" font-size="7.2">(${inc.devType})</text>
         <text x="94" y="42" font-weight="bold">${inc.model}</text>
         <text x="94" y="53">${inc.rating}</text>
-        <text x="94" y="63" fill="#334155">Indicator &amp; Metering</text>
+        <text x="94" y="63" fill="#334155">Pilot Lamps &amp; Digital Metering</text>
       </g>` : '';
 
     const busbarLabelX = s === 0 ? 275 : 35;
@@ -723,11 +724,12 @@ function renderAll() {
               ${feedersSVG}
             </svg>
           </div>
-          ${titleBlockHTML(s + 1, totalSheets, 'SISTEM STARTER: SD & DOL')}
+          ${titleBlockHTML(s + 1, totalSheets, 'MOTOR FEEDERS (SD / DOL / VSD)')}
         </div>
       </div>`;
   }
 
+  // Motor Load List & Component Schedule (English)
   const rows = motors.map((m, i) => {
     const num = String(i + 1).padStart(2, '0');
     const c = resolveMotorSpec(m);
@@ -753,33 +755,33 @@ function renderAll() {
         <div class="canvas-area ll-wrap">
           <div class="ll-header">
             <h3>MOTOR LOAD LIST &amp; COMPONENT SCHEDULE</h3>
-            <span style="font-size:10px; font-weight:600;">INCOMING (${inc.devType}): ${inc.model} — ${inc.rating} | I_run (Cont): ~${Math.round(inc.irun)} A</span>
+            <span style="font-size:10px; font-weight:600;">MAIN INCOMING (${inc.devType}): ${inc.model} — ${inc.rating} | Running Current (Cont.): ~${Math.round(inc.irun)} A</span>
           </div>
           <div class="summary-grid">
             <div class="sum-card">
-              <strong>Beban Operasi Continuous (${motors.filter(m=>m.status==='Continuous').length} Unit)</strong>
+              <strong>Continuous Operating Load (${motors.filter(m=>m.status==='Continuous').length} Units)</strong>
               <span>${kwCont.toFixed(1)} kW</span>
             </div>
             <div class="sum-card">
-              <strong>Beban Standby / Cadangan (${motors.filter(m=>m.status==='Standby').length} Unit)</strong>
+              <strong>Standby / Redundant Load (${motors.filter(m=>m.status==='Standby').length} Units)</strong>
               <span>${kwStby.toFixed(1)} kW</span>
             </div>
             <div class="sum-card">
-              <strong>Total Daya Terpasang (${motors.length} Unit)</strong>
+              <strong>Total Connected Load (${motors.length} Units)</strong>
               <span>${kwTotal.toFixed(1)} kW</span>
             </div>
           </div>
           <table class="ll">
             <thead>
               <tr>
-                <th>No</th><th>Tag</th><th>Nama Beban</th><th>Spesifikasi</th><th>kW</th>
-                <th>Status</th><th>Starter</th><th>Breaker (MCCB/MCB)</th><th>Kontaktor / VFD</th><th>TOR</th><th>Kabel Daya</th><th>Kabel Kontrol</th>
+                <th>No</th><th>Tag</th><th>Load Description</th><th>Specification</th><th>Power (kW)</th>
+                <th>Duty</th><th>Starter</th><th>Circuit Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>Thermal Overload</th><th>Power Cable</th><th>Control Cable</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
           </table>
           <div class="ll-note">
-            Catatan: Incoming utama (${inc.devType} ${inc.model} — ${inc.rating}) dihitung berdasarkan beban operasi Continuous (${kwCont.toFixed(1)} kW).
+            Note: Main incoming protective device (${inc.devType} ${inc.model} — ${inc.rating}) is sized based on continuous operating load (${kwCont.toFixed(1)} kW) at 380V, 3-phase, 50Hz.
           </div>
         </div>
         ${titleBlockHTML(totalSheets, totalSheets, 'MOTOR LOAD LIST SCHEDULE')}
@@ -799,10 +801,10 @@ function printSheets() {
   const sheets = document.getElementById('outputSheets').innerHTML;
   printWin.document.write(`
     <!DOCTYPE html>
-    <html lang="id">
+    <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>SLD & Load List PDF (A3 Landscape)</title>
+      <title>SLD & Motor Load List (A3 Landscape)</title>
       <style>${styles}</style>
     </head>
     <body onload="setTimeout(function(){ window.print(); }, 300);">
