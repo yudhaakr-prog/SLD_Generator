@@ -76,7 +76,7 @@
   .sum-card strong { display: block; font-size: 9.5px; color: #334155; text-transform: uppercase; }
   .sum-card span { font-size: 12px; font-weight: 700; color: #0f172a; }
 
-  table.ll { width: 100%; border-collapse: collapse; font-size: 8.6px; }
+  table.ll { width: 100%; border-collapse: collapse; font-size: 8.8px; }
   table.ll th, table.ll td { border: 1px solid #000; padding: 3.5px 4px; text-align: center; }
   table.ll th { background: #e2e8f0; font-weight: 700; }
   table.ll tr:nth-child(even) { background: #f8fafc; }
@@ -145,8 +145,8 @@
 
   <!-- Baris 2: Form Tambah / Edit Beban -->
   <div class="row-bar">
-    <input id="inName" placeholder="Nama Beban (mis: Pump UF-01)" value="Pump UF-01" style="width:130px;">
-    <input id="inSpec" placeholder="Spesifikasi (mis: 120 m3/h; head 35 m)" value="120 m3/h; head 35 m" style="width:150px;">
+    <input id="inName" placeholder="Nama Beban (mis: Pump UF-01)" value="Pump UF-01" style="width:135px;">
+    <input id="inSpec" placeholder="Spesifikasi (mis: 120 m3/h; head 35 m)" value="120 m3/h; head 35 m" style="width:155px;">
     <select id="inKw" onchange="syncManualSelectors()">
       <option value="0.75">0.75 kW</option>
       <option value="1">1 kW</option>
@@ -182,14 +182,13 @@
       <option value="Standby">Standby (Cadangan)</option>
     </select>
 
-    <!-- Override Katalog Komponen & Kabel Setara -->
-    <select id="inBreaker" title="Breaker Katalog Schneider 2025" style="max-width:148px;"></select>
-    <select id="inMainDev" title="Kontaktor / VFD Katalog Schneider 2025" style="max-width:148px;"></select>
-    <select id="inTor" title="TOR Katalog Schneider 2025" style="max-width:135px;"></select>
-    <select id="inPwrCable" title="Pilihan Kabel Daya Setara" style="max-width:148px;"></select>
-    <select id="inCtrlCable" title="Pilihan Kabel Kontrol Internal Panel" style="max-width:148px;"></select>
+    <!-- Override Katalog Komponen & Kabel Daya Setara -->
+    <select id="inBreaker" title="Breaker Katalog Schneider 2025" style="max-width:155px;"></select>
+    <select id="inMainDev" title="Kontaktor / VFD Katalog Schneider 2025" style="max-width:155px;"></select>
+    <select id="inTor" title="TOR Katalog Schneider 2025" style="max-width:140px;"></select>
+    <select id="inPwrCable" title="Pilihan Kabel Daya Setara ke Motor" style="max-width:160px;"></select>
 
-    <input id="inQty" type="number" min="1" max="20" value="1" title="Jumlah Unit" style="width:44px;">
+    <input id="inQty" type="number" min="1" max="20" value="1" title="Jumlah Unit" style="width:45px;">
     <button id="btnSaveMotor" onclick="saveMotorForm()">+ Tambah</button>
     <button id="btnCancelEdit" class="sec-btn" onclick="cancelEdit()" style="display:none;">Batal</button>
 
@@ -207,7 +206,7 @@
     <thead>
       <tr>
         <th>Tag</th><th>Nama Beban</th><th>Spesifikasi</th><th>kW</th><th>Status</th>
-        <th>Starter</th><th>Breaker</th><th>Kontaktor / VFD</th><th>TOR</th><th>Kabel Daya</th><th>Kabel Kontrol</th><th>Aksi</th>
+        <th>Starter</th><th>Breaker</th><th>Kontaktor / VFD</th><th>TOR</th><th>Kabel Daya</th><th>Aksi</th>
       </tr>
     </thead>
     <tbody id="edTableBody"></tbody>
@@ -250,7 +249,7 @@ const TOR_OPTIONS = [
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D80..D150]` }))
 ];
 
-// Pilihan Kabel Daya Setara (ke Motor)
+// Pilihan Kabel Daya Setara (Field Power Cable ke Motor)
 const PWR_CABLE_OPTIONS = [
   { val: 'AUTO', label: 'Kabel Daya: Otomatis' },
   { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (DOL/VFD)' },
@@ -271,61 +270,52 @@ const PWR_CABLE_OPTIONS = [
   { val: '2x NYY 4x50mm²',  label: '2x NYY 4x50mm² (SD)' }
 ];
 
-// Pilihan Kabel Kontrol Setara (Internal Panel)
-const CTRL_CABLE_OPTIONS = [
-  { val: 'AUTO', label: 'Kabel Kontrol: Otomatis' },
-  { val: 'NYAF 0.75mm²',      label: 'NYAF 0.75mm² (Panel)' },
-  { val: 'NYAF 1.5mm²',       label: 'NYAF 1.5mm² (Panel)' },
-  { val: 'NYAF 2.5mm²',       label: 'NYAF 2.5mm² (Panel)' },
-  { val: 'LIYCY 2x2x0.75mm²', label: 'LIYCY 2x2x0.75mm² (VSD)' }
-];
-
 // Tabel Otomatis Katalog Schneider (<32A -> iC60N 10kA | >=32A -> EZC100N 18kA)
 const AUTO_SD = {
-  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D09M7 (3x)',  tor: 'LRD14 (7-10A)',   pwr: '2x NYY 4x2.5mm²', ctrl: 'NYAF 1.5mm²' },
-  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D12M7 (3x)',  tor: 'LRD16 (9-13A)',   pwr: '2x NYY 4x2.5mm²', ctrl: 'NYAF 1.5mm²' },
-  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D18M7 (3x)',  tor: 'LRD21 (12-18A)',  pwr: '2x NYY 4x4mm²',   ctrl: 'NYAF 1.5mm²' },
-  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD22 (16-24A)',  pwr: '2x NYY 4x6mm²',   ctrl: 'NYAF 1.5mm²' },
-  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD32 (23-32A)',  pwr: '2x NYY 4x10mm²',  ctrl: 'NYAF 1.5mm²' },
-  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'LC1D40AM7 (3x)', tor: 'LRD340 (30-40A)', pwr: '2x NYY 4x16mm²',  ctrl: 'NYAF 2.5mm²' },
-  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'LC1D50AM7 (3x)', tor: 'LRD350 (37-50A)', pwr: '2x NYY 4x25mm²',  ctrl: 'NYAF 2.5mm²' },
-  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'LC1D65AM7 (3x)', tor: 'LRD365 (48-65A)', pwr: '2x NYY 4x35mm²',  ctrl: 'NYAF 2.5mm²' },
-  55:   { breaker: '3P, 25kA, 150A', bModel: 'EZC250N3150',      contactor: 'LC1D80M7 (3x)',  tor: 'LRD3361 (55-70A)',pwr: '2x NYY 4x50mm²',  ctrl: 'NYAF 2.5mm²' },
-  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'LC1D95M7 (3x)',  tor: 'LRD3363 (63-80A)',pwr: '2x NYY 4x50mm²',  ctrl: 'NYAF 2.5mm²' }
+  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D09M7 (3x)',  tor: 'LRD14 (7-10A)',   pwr: '2x NYY 4x2.5mm²' },
+  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D12M7 (3x)',  tor: 'LRD16 (9-13A)',   pwr: '2x NYY 4x2.5mm²' },
+  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D18M7 (3x)',  tor: 'LRD21 (12-18A)',  pwr: '2x NYY 4x4mm²' },
+  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD22 (16-24A)',  pwr: '2x NYY 4x6mm²' },
+  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD32 (23-32A)',  pwr: '2x NYY 4x10mm²' },
+  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'LC1D40AM7 (3x)', tor: 'LRD340 (30-40A)', pwr: '2x NYY 4x16mm²' },
+  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'LC1D50AM7 (3x)', tor: 'LRD350 (37-50A)', pwr: '2x NYY 4x25mm²' },
+  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'LC1D65AM7 (3x)', tor: 'LRD365 (48-65A)', pwr: '2x NYY 4x35mm²' },
+  55:   { breaker: '3P, 25kA, 150A', bModel: 'EZC250N3150',      contactor: 'LC1D80M7 (3x)',  tor: 'LRD3361 (55-70A)',pwr: '2x NYY 4x50mm²' },
+  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'LC1D95M7 (3x)',  tor: 'LRD3363 (63-80A)',pwr: '2x NYY 4x50mm²' }
 };
 
 const AUTO_DOL = {
-  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD07 (1.6-2.5A)',pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  1:    { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'LC1D09M7 (1x)', tor: 'LRD10 (4-6A)',    pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'LC1D09M7 (1x)', tor: 'LRD12 (5.5-8A)',  pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  3.7:  { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'LC1D09M7 (1x)', tor: 'LRD14 (7-10A)',   pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 0.75mm²' },
-  4:    { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'LC1D09M7 (1x)', tor: 'LRD14 (7-10A)',   pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 1.5mm²' },
-  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'LC1D12M7 (1x)', tor: 'LRD16 (9-13A)',   pwr: 'NYY 4x2.5mm²', ctrl: 'NYAF 1.5mm²' },
-  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D18M7 (1x)', tor: 'LRD21 (12-18A)',  pwr: 'NYY 4x4mm²',   ctrl: 'NYAF 1.5mm²' },
-  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D25M7 (1x)', tor: 'LRD22 (16-24A)',  pwr: 'NYY 4x6mm²',   ctrl: 'NYAF 1.5mm²' },
-  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D32M7 (1x)', tor: 'LRD32 (23-32A)',  pwr: 'NYY 4x10mm²',  ctrl: 'NYAF 1.5mm²' }
+  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD07 (1.6-2.5A)',pwr: 'NYY 4x2.5mm²' },
+  1:    { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²' },
+  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²' },
+  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'LC1D09M7 (1x)', tor: 'LRD10 (4-6A)',    pwr: 'NYY 4x2.5mm²' },
+  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'LC1D09M7 (1x)', tor: 'LRD12 (5.5-8A)',  pwr: 'NYY 4x2.5mm²' },
+  3.7:  { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'LC1D09M7 (1x)', tor: 'LRD14 (7-10A)',   pwr: 'NYY 4x2.5mm²' },
+  4:    { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'LC1D09M7 (1x)', tor: 'LRD14 (7-10A)',   pwr: 'NYY 4x2.5mm²' },
+  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'LC1D12M7 (1x)', tor: 'LRD16 (9-13A)',   pwr: 'NYY 4x2.5mm²' },
+  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D18M7 (1x)', tor: 'LRD21 (12-18A)',  pwr: 'NYY 4x4mm²' },
+  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D25M7 (1x)', tor: 'LRD22 (16-24A)',  pwr: 'NYY 4x6mm²' },
+  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D32M7 (1x)', tor: 'LRD32 (23-32A)',  pwr: 'NYY 4x10mm²' }
 };
 
 const AUTO_VSD = {
-  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'ATV320U07N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U15N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U22N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U30N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  4:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U40N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'ATV320U55N4B', tor: 'NONE', pwr: 'NYY 4x2.5mm²', ctrl: 'LIYCY 2x2x0.75mm²' },
-  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'ATV320U75N4B', tor: 'NONE', pwr: 'NYY 4x4mm²',   ctrl: 'LIYCY 2x2x0.75mm²' },
-  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'ATV320D11N4B', tor: 'NONE', pwr: 'NYY 4x6mm²',   ctrl: 'LIYCY 2x2x0.75mm²' },
-  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'ATV320D15N4B', tor: 'NONE', pwr: 'NYY 4x6mm²',   ctrl: 'LIYCY 2x2x0.75mm²' },
-  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'ATV610D18N4',  tor: 'NONE', pwr: 'NYY 4x10mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'ATV610D22N4',  tor: 'NONE', pwr: 'NYY 4x10mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'ATV610D30N4',  tor: 'NONE', pwr: 'NYY 4x16mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'ATV610D37N4',  tor: 'NONE', pwr: 'NYY 4x25mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: 'NONE', pwr: 'NYY 4x25mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: 'NONE', pwr: 'NYY 4x50mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: 'NONE', pwr: 'NYY 4x50mm²',  ctrl: 'LIYCY 2x2x0.75mm²' },
-  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: 'NONE', pwr: 'NYY 4x50mm²',  ctrl: 'LIYCY 2x2x0.75mm²' }
+  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'ATV320U07N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U15N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U22N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U30N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  4:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U40N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'ATV320U55N4B', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
+  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'ATV320U75N4B', tor: 'NONE', pwr: 'NYY 4x4mm²' },
+  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'ATV320D11N4B', tor: 'NONE', pwr: 'NYY 4x6mm²' },
+  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'ATV320D15N4B', tor: 'NONE', pwr: 'NYY 4x6mm²' },
+  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'ATV610D18N4',  tor: 'NONE', pwr: 'NYY 4x10mm²' },
+  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'ATV610D22N4',  tor: 'NONE', pwr: 'NYY 4x10mm²' },
+  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'ATV610D30N4',  tor: 'NONE', pwr: 'NYY 4x16mm²' },
+  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'ATV610D37N4',  tor: 'NONE', pwr: 'NYY 4x25mm²' },
+  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: 'NONE', pwr: 'NYY 4x25mm²' },
+  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' },
+  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' },
+  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' }
 };
 
 function populateDropdowns() {
@@ -333,7 +323,6 @@ function populateDropdowns() {
   document.getElementById('inMainDev').innerHTML = MAIN_DEV_OPTIONS.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
   document.getElementById('inTor').innerHTML = TOR_OPTIONS.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
   document.getElementById('inPwrCable').innerHTML = PWR_CABLE_OPTIONS.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
-  document.getElementById('inCtrlCable').innerHTML = CTRL_CABLE_OPTIONS.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
 }
 
 function resolveMotorSpec(m) {
@@ -356,9 +345,6 @@ function resolveMotorSpec(m) {
   }
   if (m.customPwrCable && m.customPwrCable !== 'AUTO') {
     base.pwr = m.customPwrCable;
-  }
-  if (m.customCtrlCable && m.customCtrlCable !== 'AUTO') {
-    base.ctrl = m.customCtrlCable;
   }
   return base;
 }
@@ -384,20 +370,20 @@ function getIncomingSpec(kwCont) {
 
 // Data Default Proyek (14 Unit)
 let motors = [
-  { name: 'Pump UF-01', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-02', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-03', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-04', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump UF-05', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump BW-01', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Pump BW-02', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Dosing Pump-01', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Continuous', starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Dosing Pump-02', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Standby',    starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-01 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-02 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Unit-03 (200 l/m)',  spec: '200 L/min; 7 bar',         kw: 3,  status: 'Continuous', starterPref: 'DOL',customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Transfer Pump-01', spec: '120 m3/h; head 20 m', kw: 15, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' },
-  { name: 'Transfer Pump-02', spec: '120 m3/h; head 20 m', kw: 15, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO', customCtrlCable: 'AUTO' }
+  { name: 'Pump UF-01', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump UF-02', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump UF-03', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump UF-04', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump UF-05', spec: '120 m3/h; head 35 m', kw: 18.5, status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump BW-01', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Continuous', starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Pump BW-02', spec: '200 m3/h; head 35 m', kw: 22,   status: 'Standby',    starterPref: 'SD',  customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Dosing Pump-01', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Continuous', starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Dosing Pump-02', spec: '250 L/h; 5 bar',  kw: 1,    status: 'Standby',    starterPref: 'DOL', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Unit-01 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Unit-02 (400 m3/h)', spec: '400 m3/h; head 4500 mmaq', kw: 30, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Unit-03 (200 l/m)',  spec: '200 L/min; 7 bar',         kw: 3,  status: 'Continuous', starterPref: 'DOL',customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Transfer Pump-01', spec: '120 m3/h; head 20 m', kw: 15, status: 'Continuous', starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' },
+  { name: 'Transfer Pump-02', spec: '120 m3/h; head 20 m', kw: 15, status: 'Standby',    starterPref: 'SD', customBreaker: 'AUTO', customMainDev: 'AUTO', customTor: 'AUTO', customPwrCable: 'AUTO' }
 ];
 
 let editIndex = -1;
@@ -408,7 +394,6 @@ function syncManualSelectors() {
     document.getElementById('inMainDev').value = 'AUTO';
     document.getElementById('inTor').value = 'AUTO';
     document.getElementById('inPwrCable').value = 'AUTO';
-    document.getElementById('inCtrlCable').value = 'AUTO';
   }
 }
 
@@ -422,12 +407,11 @@ function saveMotorForm() {
   const customMainDev = document.getElementById('inMainDev').value;
   const customTor = document.getElementById('inTor').value;
   const customPwrCable = document.getElementById('inPwrCable').value;
-  const customCtrlCable = document.getElementById('inCtrlCable').value;
 
   if (editIndex >= 0) {
     motors[editIndex] = {
       name: baseName, spec, kw, status, starterPref,
-      customBreaker, customMainDev, customTor, customPwrCable, customCtrlCable
+      customBreaker, customMainDev, customTor, customPwrCable
     };
     cancelEdit();
   } else {
@@ -436,7 +420,7 @@ function saveMotorForm() {
       const label = qty > 1 ? `${baseName}-${String(i + 1).padStart(2, '0')}` : baseName;
       motors.push({
         name: label, spec, kw, status, starterPref,
-        customBreaker, customMainDev, customTor, customPwrCable, customCtrlCable
+        customBreaker, customMainDev, customTor, customPwrCable
       });
     }
   }
@@ -455,7 +439,6 @@ function startEdit(idx) {
   document.getElementById('inMainDev').value = m.customMainDev || 'AUTO';
   document.getElementById('inTor').value = m.customTor || 'AUTO';
   document.getElementById('inPwrCable').value = m.customPwrCable || 'AUTO';
-  document.getElementById('inCtrlCable').value = m.customCtrlCable || 'AUTO';
   document.getElementById('inQty').style.display = 'none';
 
   const btn = document.getElementById('btnSaveMotor');
@@ -505,10 +488,10 @@ function toggleDrawer() {
 
 function downloadTemplate() {
   const wsData = [
-    ['Load Name', 'Specification', 'kW', 'Status', 'Starter', 'Power Cable', 'Control Cable'],
-    ['Pump UF-01', '120 m3/h; head 35 m', 18.5, 'Continuous', 'SD', 'AUTO', 'AUTO'],
-    ['Pump UF-02', '120 m3/h; head 35 m', 18.5, 'Standby', 'SD', 'AUTO', 'AUTO'],
-    ['Dosing Pump-01', '250 L/h; 5 bar', 1, 'Continuous', 'DOL', 'AUTO', 'AUTO']
+    ['Load Name', 'Specification', 'kW', 'Status', 'Starter', 'Field Power Cable'],
+    ['Pump UF-01', '120 m3/h; head 35 m', 18.5, 'Continuous', 'SD', 'AUTO'],
+    ['Pump UF-02', '120 m3/h; head 35 m', 18.5, 'Standby', 'SD', 'AUTO'],
+    ['Dosing Pump-01', '250 L/h; 5 bar', 1, 'Continuous', 'DOL', 'AUTO']
   ];
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(wsData);
@@ -534,8 +517,7 @@ function importExcel(e) {
         customBreaker: 'AUTO',
         customMainDev: 'AUTO',
         customTor: 'AUTO',
-        customPwrCable: String(r['Power Cable'] || r['Kabel Daya'] || 'AUTO'),
-        customCtrlCable: String(r['Control Cable'] || r['Kabel Kontrol'] || 'AUTO')
+        customPwrCable: String(r['Field Power Cable'] || r['Power Cable'] || r['Kabel Daya'] || 'AUTO')
       }));
       cancelEdit();
       renderAll();
@@ -618,12 +600,10 @@ function renderFeederSVG(m, idx, x) {
       <text x="${x-16}" y="136" text-anchor="end" font-size="7.8">${c.breaker}</text>
       <text x="${x-16}" y="146" text-anchor="end" font-size="7.5">(${c.bModel})</text>
 
-      <!-- Control MCB (Q) + Internal Control Wiring to Contactor/VFD -->
+      <!-- Control MCB (Q) -->
       <rect x="${x+22}" y="116" width="16" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1.2"/>
       <text x="${x+42}" y="126" text-anchor="start" fill="#b91c1c" font-weight="bold">Q-${num}</text>
       <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
-      <line x1="${x+30}" y1="140" x2="${x+30}" y2="188" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
-      <text x="${x+34}" y="164" text-anchor="start" fill="#b91c1c" font-size="7.3" font-weight="600">${c.ctrl}</text>
 
       <!-- Contactor / VFD Box -->
       <line x1="${x}" y1="148" x2="${x}" y2="188" stroke="#000" stroke-width="1.6"/>
@@ -631,25 +611,25 @@ function renderFeederSVG(m, idx, x) {
       <text x="${x}" y="203" font-weight="bold" font-size="8.2">${devTitle}</text>
       <text x="${x}" y="217" font-size="8.2">${c.contactor}</text>
 
-      <!-- TOR & Terminal Block XP -->
+      <!-- TOR & Terminal Block XP (y=298) -->
       ${torSVG}
       <circle cx="${x}" cy="298" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
       <text x="${x+8}" y="301" text-anchor="start" font-weight="bold">XP-${num}</text>
 
-      <!-- Field Power Cable to Motor -->
-      <line x1="${x}" y1="302" x2="${x}" y2="374" stroke="#000" stroke-width="1.6"/>
-      <text x="${x+8}" y="338" text-anchor="start" font-size="8" font-weight="600" fill="#0f172a">${c.pwr}</text>
+      <!-- Field Power Cable to Motor (Diturunkan agar jalur kabel lega & motor turun ke cy=430) -->
+      <line x1="${x}" y1="302" x2="${x}" y2="412" stroke="#000" stroke-width="1.6"/>
+      <text x="${x+8}" y="358" text-anchor="start" font-size="8.2" font-weight="600" fill="#0f172a">${c.pwr}</text>
 
       <!-- 3-Phase Motor Symbol -->
-      <circle cx="${x}" cy="392" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
-      <text x="${x}" y="391" font-weight="bold" font-size="11">M</text>
-      <text x="${x}" y="402" font-size="8.5">3~</text>
+      <circle cx="${x}" cy="430" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
+      <text x="${x}" y="429" font-weight="bold" font-size="11">M</text>
+      <text x="${x}" y="440" font-size="8.5">3~</text>
 
       <!-- Load Details -->
-      <text x="${x}" y="424" font-weight="bold" font-size="9.2">${m.name}</text>
-      <text x="${x}" y="436" font-size="7.8">${m.spec}</text>
-      <text x="${x}" y="448" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Duty: ${m.status}</text>
-      <text x="${x}" y="460" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
+      <text x="${x}" y="462" font-weight="bold" font-size="9.2">${m.name}</text>
+      <text x="${x}" y="474" font-size="7.8">${m.spec}</text>
+      <text x="${x}" y="486" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Duty: ${m.status}</text>
+      <text x="${x}" y="498" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
     </g>`;
 }
 
@@ -658,7 +638,7 @@ function renderAll() {
 
   // Render tabel editor daftar beban (UI Bahasa Indonesia)
   document.getElementById('edTableBody').innerHTML = motors.length === 0
-    ? '<tr><td colspan="12">Belum ada beban motor. Silakan tambah beban atau impor Excel.</td></tr>'
+    ? '<tr><td colspan="11">Belum ada beban motor. Silakan tambah beban atau impor Excel.</td></tr>'
     : motors.map((m, i) => {
         const num = String(i + 1).padStart(2, '0');
         const c = resolveMotorSpec(m);
@@ -673,7 +653,6 @@ function renderAll() {
           <td>${c.contactor}</td>
           <td>${c.tor}</td>
           <td>${c.pwr}</td>
-          <td style="color:#fca5a5;">${c.ctrl}</td>
           <td>
             <button class="ed-btn sec-btn" onclick="moveMotor(${i},-1)" title="Geser Atas">↑</button>
             <button class="ed-btn sec-btn" onclick="moveMotor(${i},1)" title="Geser Bawah">↓</button>
@@ -715,7 +694,7 @@ function renderAll() {
       <div class="sheet">
         <div class="frame">
           <div class="canvas-area">
-            <svg viewBox="0 0 1060 475" width="100%" height="100%">
+            <svg viewBox="0 0 1060 515" width="100%" height="100%">
               ${incomingSVG}
               <line x1="28" y1="82" x2="1032" y2="82" stroke="#000" stroke-width="3"/>
               <text x="${busbarLabelX}" y="75" font-size="8.5" font-weight="bold">MAIN BUSBAR 380V, 3~, 50Hz (${inc.bus})</text>
@@ -745,7 +724,6 @@ function renderAll() {
       <td>${c.contactor}</td>
       <td>${c.tor}</td>
       <td>${c.pwr}</td>
-      <td>${c.ctrl}</td>
     </tr>`;
   }).join('');
 
@@ -775,7 +753,7 @@ function renderAll() {
             <thead>
               <tr>
                 <th>No</th><th>Tag</th><th>Load Description</th><th>Specification</th><th>Power (kW)</th>
-                <th>Duty</th><th>Starter</th><th>Circuit Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>Thermal Overload</th><th>Power Cable</th><th>Control Cable</th>
+                <th>Duty</th><th>Starter</th><th>Circuit Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>Thermal Overload</th><th>Field Power Cable</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
