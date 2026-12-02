@@ -193,7 +193,7 @@
     <select id="inBreaker" title="Breaker Katalog Schneider 2025" style="max-width:155px;"></select>
     <select id="inMainDev" title="Kontaktor / VFD Katalog Schneider 2025" style="max-width:155px;"></select>
     <select id="inTor" title="TOR Katalog Schneider 2025" style="max-width:140px;"></select>
-    <select id="inPwrCable" title="Pilihan Kabel Daya Setara ke Beban" style="max-width:160px;"></select>
+    <select id="inPwrCable" title="Pilihan Kabel Daya Setara ke Beban" style="max-width:165px;"></select>
 
     <input id="inQty" type="number" min="1" max="20" value="1" title="Jumlah Unit" style="width:45px;">
     <button id="btnSaveMotor" onclick="saveMotorForm()">+ Tambah</button>
@@ -258,20 +258,26 @@ const TOR_OPTIONS = [
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D80..D150]` }))
 ];
 
+// Pilihan Kabel Daya (<=95mm2 Multicore NYY | >95mm2 Single-Core 1x... NYY Seragam)
 const PWR_CABLE_OPTIONS = [
   { val: 'AUTO', label: 'Kabel Daya: Otomatis' },
   { val: 'NYY 3x2.5mm²', label: 'NYY 3x2.5mm² (1-Phase)' },
   { val: 'NYY 3x4mm²',   label: 'NYY 3x4mm² (1-Phase)' },
-  { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (3-Phase)' },
-  { val: 'NYY 4x4mm²',   label: 'NYY 4x4mm² (3-Phase)' },
-  { val: 'NYY 4x6mm²',   label: 'NYY 4x6mm² (3-Phase)' },
-  { val: 'NYY 4x10mm²',  label: 'NYY 4x10mm² (3-Phase)' },
-  { val: 'NYY 4x16mm²',  label: 'NYY 4x16mm² (3-Phase)' },
-  { val: 'NYY 4x25mm²',  label: 'NYY 4x25mm² (3-Phase)' },
-  { val: 'NYY 4x35mm²',  label: 'NYY 4x35mm² (3-Phase)' },
-  { val: 'NYY 4x50mm²',  label: 'NYY 4x50mm² (3-Phase)' },
-  { val: 'NYY 4x70mm²',  label: 'NYY 4x70mm² (3-Phase)' },
-  { val: 'NYY 4x95mm²',  label: 'NYY 4x95mm² (3-Phase)' },
+  { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (Multicore)' },
+  { val: 'NYY 4x4mm²',   label: 'NYY 4x4mm² (Multicore)' },
+  { val: 'NYY 4x6mm²',   label: 'NYY 4x6mm² (Multicore)' },
+  { val: 'NYY 4x10mm²',  label: 'NYY 4x10mm² (Multicore)' },
+  { val: 'NYY 4x16mm²',  label: 'NYY 4x16mm² (Multicore)' },
+  { val: 'NYY 4x25mm²',  label: 'NYY 4x25mm² (Multicore)' },
+  { val: 'NYY 4x35mm²',  label: 'NYY 4x35mm² (Multicore)' },
+  { val: 'NYY 4x50mm²',  label: 'NYY 4x50mm² (Multicore)' },
+  { val: 'NYY 4x70mm²',  label: 'NYY 4x70mm² (Multicore)' },
+  { val: 'NYY 4x95mm²',  label: 'NYY 4x95mm² (Multicore)' },
+  { val: '4x 1x120mm² NYY',      label: '4x 1x120mm² NYY (Single-Core)' },
+  { val: '4x 1x150mm² NYY',      label: '4x 1x150mm² NYY (Single-Core)' },
+  { val: '4x 1x185mm² NYY',      label: '4x 1x185mm² NYY (Single-Core)' },
+  { val: '4x 1x240mm² NYY',      label: '4x 1x240mm² NYY (Single-Core)' },
+  { val: '2x (4x 1x120mm² NYY)', label: '2x (4x 1x120mm² NYY) (Parallel SC)' },
   { val: '2x NYY 4x2.5mm²', label: '2x NYY 4x2.5mm² (SD)' },
   { val: '2x NYY 4x4mm²',   label: '2x NYY 4x4mm² (SD)' },
   { val: '2x NYY 4x6mm²',   label: '2x NYY 4x6mm² (SD)' },
@@ -279,21 +285,27 @@ const PWR_CABLE_OPTIONS = [
   { val: '2x NYY 4x16mm²',  label: '2x NYY 4x16mm² (SD)' },
   { val: '2x NYY 4x25mm²',  label: '2x NYY 4x25mm² (SD)' },
   { val: '2x NYY 4x35mm²',  label: '2x NYY 4x35mm² (SD)' },
-  { val: '2x NYY 4x50mm²',  label: '2x NYY 4x50mm² (SD)' }
+  { val: '2x NYY 4x50mm²',  label: '2x NYY 4x50mm² (SD)' },
+  { val: '2x NYY 4x70mm²',  label: '2x NYY 4x70mm² (SD)' },
+  { val: '2x NYY 4x95mm²',  label: '2x NYY 4x95mm² (SD)' }
 ];
 
-// Tabel Otomatis Katalog Schneider
+// Tabel Otomatis Star-Delta (2 Tarikan Multicore <= 95mm2 sampai 160 kW)
 const AUTO_SD = {
-  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D09M7 (3x)',  tor: 'LRD14 (7-10A)',   pwr: '2x NYY 4x2.5mm²' },
-  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D12M7 (3x)',  tor: 'LRD16 (9-13A)',   pwr: '2x NYY 4x2.5mm²' },
-  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D18M7 (3x)',  tor: 'LRD21 (12-18A)',  pwr: '2x NYY 4x4mm²' },
-  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD22 (16-24A)',  pwr: '2x NYY 4x6mm²' },
-  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'LC1D25M7 (3x)',  tor: 'LRD32 (23-32A)',  pwr: '2x NYY 4x10mm²' },
-  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'LC1D40AM7 (3x)', tor: 'LRD340 (30-40A)', pwr: '2x NYY 4x16mm²' },
-  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'LC1D50AM7 (3x)', tor: 'LRD350 (37-50A)', pwr: '2x NYY 4x25mm²' },
-  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'LC1D65AM7 (3x)', tor: 'LRD365 (48-65A)', pwr: '2x NYY 4x35mm²' },
-  55:   { breaker: '3P, 25kA, 150A', bModel: 'EZC250N3150',      contactor: 'LC1D80M7 (3x)',  tor: 'LRD3361 (55-70A)',pwr: '2x NYY 4x50mm²' },
-  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'LC1D95M7 (3x)',  tor: 'LRD3363 (63-80A)',pwr: '2x NYY 4x50mm²' }
+  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D09M7 (3x)',   tor: 'LRD14 (7-10A)',    pwr: '2x NYY 4x2.5mm²' },
+  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D12M7 (3x)',   tor: 'LRD16 (9-13A)',    pwr: '2x NYY 4x2.5mm²' },
+  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D18M7 (3x)',   tor: 'LRD21 (12-18A)',   pwr: '2x NYY 4x4mm²' },
+  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'LC1D25M7 (3x)',   tor: 'LRD22 (16-24A)',   pwr: '2x NYY 4x6mm²' },
+  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'LC1D25M7 (3x)',   tor: 'LRD32 (23-32A)',   pwr: '2x NYY 4x10mm²' },
+  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'LC1D40AM7 (3x)',  tor: 'LRD340 (30-40A)',  pwr: '2x NYY 4x10mm²' },
+  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'LC1D50AM7 (3x)',  tor: 'LRD350 (37-50A)',  pwr: '2x NYY 4x16mm²' },
+  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'LC1D65AM7 (3x)',  tor: 'LRD365 (48-65A)',  pwr: '2x NYY 4x25mm²' },
+  55:   { breaker: '3P, 25kA, 150A', bModel: 'EZC250N3150',      contactor: 'LC1D80M7 (3x)',   tor: 'LRD3361 (55-70A)', pwr: '2x NYY 4x25mm²' },
+  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'LC1D80M7 (3x)',   tor: 'LRD3363 (63-80A)', pwr: '2x NYY 4x35mm²' },
+  90:   { breaker: '3P, 25kA, 225A', bModel: 'EZC250N3225',      contactor: 'LC1D95M7 (3x)',   tor: 'LRD3365 (80-104A)',pwr: '2x NYY 4x50mm²' },
+  110:  { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'LC1D115M7 (3x)',  tor: 'LRD4367 (95-120A)',pwr: '2x NYY 4x70mm²' },
+  132:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: 'LC1D150M7 (3x)',  tor: 'LRD4369 (110-140A)',pwr: '2x NYY 4x95mm²' },
+  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'LC1D150M7 (3x)',  tor: 'LRD4369 (110-140A)',pwr: '2x NYY 4x95mm²' }
 };
 
 const AUTO_DOL = {
@@ -311,6 +323,7 @@ const AUTO_DOL = {
   15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'LC1D32M7 (1x)', tor: 'LRD32 (23-32A)',  pwr: 'NYY 4x10mm²' }
 };
 
+// Tabel Otomatis VSD (<=95mm2 Multicore | >95mm2 Single-Core Seragam 4x 1x... NYY)
 const AUTO_VSD = {
   0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'ATV320U07N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
   1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U15N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
@@ -325,10 +338,13 @@ const AUTO_VSD = {
   22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'ATV610D22N4',  tor: '-', pwr: 'NYY 4x10mm²' },
   30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'ATV610D30N4',  tor: '-', pwr: 'NYY 4x16mm²' },
   37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'ATV610D37N4',  tor: '-', pwr: 'NYY 4x25mm²' },
-  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: '-', pwr: 'NYY 4x25mm²' },
-  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: '-', pwr: 'NYY 4x50mm²' },
-  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: '-', pwr: 'NYY 4x50mm²' },
-  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: '-', pwr: 'NYY 4x50mm²' }
+  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: '-', pwr: 'NYY 4x35mm²' },
+  55:   { breaker: '3P, 25kA, 150A', bModel: 'EZC250N3150',      contactor: 'ATV610D55N4',  tor: '-', pwr: 'NYY 4x50mm²' },
+  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: '-', pwr: 'NYY 4x70mm²' },
+  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: '-', pwr: 'NYY 4x95mm²' },
+  110:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: 'ATV610C11N4',  tor: '-', pwr: '4x 1x120mm² NYY' },
+  132:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: 'ATV610C13N4',  tor: '-', pwr: '4x 1x150mm² NYY' },
+  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: '-', pwr: '4x 1x240mm² NYY' }
 };
 
 // Tabel Otomatis Normal Load / Outgoing Feeder (Breaker Only)
@@ -347,8 +363,9 @@ const AUTO_BREAKER_LOAD = {
   55:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: '-', tor: '-', pwr: 'NYY 4x50mm²' },
   75:   { breaker: '3P, 25kA, 160A', bModel: 'EZC250N3160',      contactor: '-', tor: '-', pwr: 'NYY 4x70mm²' },
   90:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: '-', tor: '-', pwr: 'NYY 4x95mm²' },
-  110:  { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: '-', tor: '-', pwr: 'NYY 4x95mm²' },
-  160:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: '-', tor: '-', pwr: '2x NYY 4x50mm²' }
+  110:  { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: '-', tor: '-', pwr: '4x 1x120mm² NYY' },
+  132:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: '-', tor: '-', pwr: '4x 1x150mm² NYY' },
+  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: '-', tor: '-', pwr: '4x 1x240mm² NYY' }
 };
 
 function populateDropdowns() {
@@ -607,11 +624,10 @@ function renderFeederSVG(m, idx, x) {
   const isBreakerOnly = c.starter === 'BREAKER';
   const isSD = c.starter === 'SD';
   const hasTor = !isBreakerOnly && c.tor && c.tor !== '-' && c.tor !== 'NONE';
-  const is1Phase = c.breaker.startsWith('1P') || c.pwr.includes('3x');
+  const is1Phase = c.breaker.startsWith('1P') || c.pwr.startsWith('NYY 3x');
 
   const devTitle = isSD ? `K${num}M, K${num}D, K${num}Y (SD)` : (c.starter === 'VSD' ? `VSD-${num}` : `K${num}M (DOL)`);
 
-  // Jalur tengah antara Breaker (y=148) dan Terminal XP (y=298)
   let middleSectionSVG = '';
   if (isBreakerOnly) {
     middleSectionSVG = `<line x1="${x}" y1="148" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>`;
@@ -634,7 +650,6 @@ function renderFeederSVG(m, idx, x) {
     `;
   }
 
-  // Control MCB hanya muncul jika motor starter (SD / DOL / VSD)
   const ctrlMcbSVG = isBreakerOnly ? '' : `
       <line x1="${x+30}" y1="100" x2="${x+30}" y2="116" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
       <circle cx="${x+30}" cy="100" r="2.5" fill="#b91c1c"/>
@@ -643,7 +658,6 @@ function renderFeederSVG(m, idx, x) {
       <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
   `;
 
-  // Simbol Beban di Ujung Bawah (cy=430): Kotak Feeder untuk Normal Load, Lingkaran M 3~ untuk Motor
   const loadSymbolSVG = isBreakerOnly ? `
       <rect x="${x-22}" y="412" width="44" height="34" rx="2" fill="#fff" stroke="#000" stroke-width="1.8"/>
       <text x="${x}" y="427" font-weight="bold" font-size="9.5">LOAD</text>
@@ -848,7 +862,6 @@ function exportAutoCAD() {
   const add = (...lines) => lines.forEach(l => dxf.push(String(l)));
   const clean = s => String(s || '').replace(/²/g, '2').replace(/~/g, '-ph').replace(/—/g, '-');
 
-  // Header & Layer Definitions
   add(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',0,'ENDSEC');
   add(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,6);
   [
@@ -885,14 +898,12 @@ function exportAutoCAD() {
     }
   };
 
-  // Helper gambar A3 Border & Title Block di koordinat X offset (ox)
   const drawA3Frame = (ox, sheetNo, subtitle) => {
     const W = 406, H = 283, tbW = 76;
     const tbX = ox + W - tbW;
     rect(ox, 0, ox + W, H, 'FRAME');
     line(tbX, 0, tbX, H, 'FRAME');
 
-    // Title Block Sections (Y=0 di bawah, Y=283 di atas)
     line(tbX, H - 24, ox + W, H - 24, 'FRAME');
     text(tbX + 3, H - 6, 3.2, 'KEY PLAN');
     text(tbX + 3, H - 12, 2.8, `PANEL: ${panel}`);
@@ -919,15 +930,14 @@ function exportAutoCAD() {
     line(tbX, 14, ox + W, 14, 'FRAME');
     line(tbX + 38, 0, tbX + 38, 42, 'FRAME');
 
-    text(tbX + 3, 36 - 13, 2.2, 'SIZE: A3');
-    text(tbX + 41, 36 - 13, 2.2, 'SCALE: NTS');
-    text(tbX + 3, 22 - 13, 2.2, `DATE: ${today}`);
-    text(tbX + 41, 22 - 13, 2.2, 'REV: 00');
-    text(tbX + 3, 8 - 13 + 10, 2.2, `DOC: ${docNo}`);
-    text(tbX + 41, 8 - 13 + 10, 2.2, `SHT ${String(sheetNo).padStart(2,'0')}/${String(totalSheets).padStart(2,'0')}`);
+    text(tbX + 3, 23, 2.2, 'SIZE: A3');
+    text(tbX + 41, 23, 2.2, 'SCALE: NTS');
+    text(tbX + 3, 9, 2.2, `DATE: ${today}`);
+    text(tbX + 41, 9, 2.2, 'REV: 00');
+    text(tbX + 3, 5, 2.2, `DOC: ${docNo}`);
+    text(tbX + 41, 5, 2.2, `SHT ${String(sheetNo).padStart(2,'0')}/${String(totalSheets).padStart(2,'0')}`);
   };
 
-  // Render SLD Sheets ke DXF
   for (let s = 0; s < sldSheetCount; s++) {
     const ox = s * 440;
     drawA3Frame(ox, s + 1, 'OUTGOING FEEDERS');
@@ -959,10 +969,9 @@ function exportAutoCAD() {
       const isBreakerOnly = c.starter === 'BREAKER';
       const isSD = c.starter === 'SD';
       const hasTor = !isBreakerOnly && c.tor && c.tor !== '-' && c.tor !== 'NONE';
-      const is1Phase = c.breaker.startsWith('1P') || c.pwr.includes('3x');
+      const is1Phase = c.breaker.startsWith('1P') || c.pwr.startsWith('NYY 3x');
       const fx = ox + 55 + i * 74;
 
-      // Tap & Breaker QD
       circle(fx, yMainBus, 1.2, 'BUSBAR');
       line(fx, yMainBus, fx, 216, 'BREAKER');
       rect(fx - 4, 198, fx + 4, 216, 'BREAKER');
@@ -978,7 +987,6 @@ function exportAutoCAD() {
         text(fx + 15, 210, 2.2, `Q-${num}`);
         text(fx + 15, 205, 1.9, '1P, 6kA, 6A');
 
-        // Contactor / VFD
         line(fx, 198, fx, 178, 'EQUIPMENT');
         rect(fx - 20, 158, fx + 20, 178, 'EQUIPMENT');
         const devTitle = isSD ? `K${num}M, K${num}D, K${num}Y (SD)` : (c.starter === 'VSD' ? `VSD-${num}` : `K${num}M (DOL)`);
@@ -998,13 +1006,11 @@ function exportAutoCAD() {
         line(fx, 198, fx, 118, 'CABLE');
       }
 
-      // Terminal XP & Field Cable
       circle(fx, 116, 1.8, 'EQUIPMENT');
       text(fx + 3, 115, 2.4, `XP-${num}`);
       line(fx, 114, fx, 56, 'CABLE');
       text(fx + 3, 85, 2.3, c.pwr, 'LEFT', 'CABLE');
 
-      // Load Symbol
       if (isBreakerOnly) {
         rect(fx - 8, 42, fx + 8, 56, 'EQUIPMENT');
         text(fx, 50, 2.5, 'LOAD', 'CENTER');
@@ -1015,7 +1021,6 @@ function exportAutoCAD() {
         text(fx, 43, 2.2, '3-ph', 'CENTER');
       }
 
-      // Load Labels
       text(fx, 33, 2.5, m.name, 'CENTER');
       text(fx, 28, 2.1, m.spec, 'CENTER');
       text(fx, 23, 2.1, `Duty: ${m.status}`, 'CENTER');
@@ -1023,7 +1028,6 @@ function exportAutoCAD() {
     });
   }
 
-  // Sheet Terakhir: Load List Schedule di DXF
   const llOx = sldSheetCount * 440;
   drawA3Frame(llOx, totalSheets, 'LOAD LIST SCHEDULE');
   text(llOx + 8, 270, 3.6, 'LOAD LIST & COMPONENT SCHEDULE');
