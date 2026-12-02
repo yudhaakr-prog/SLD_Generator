@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SLD & Load List PDF Generator (A3 Landscape)</title>
+<title>SLD & Load List Generator (PDF & AutoCAD DXF)</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
@@ -32,7 +32,9 @@
   .panel-ui button.warn-btn:hover { background: #b45309; }
   .panel-ui button.danger-btn { background: #dc2626; }
   .panel-ui button.danger-btn:hover { background: #b91c1c; }
-  .panel-ui button.print-btn { background: #16a34a; font-size: 12.5px; padding: 7px 14px; margin-left: auto; }
+  .panel-ui button.cad-btn { background: #7c3aed; font-size: 12px; padding: 7px 12px; }
+  .panel-ui button.cad-btn:hover { background: #6d28d9; }
+  .panel-ui button.print-btn { background: #16a34a; font-size: 12px; padding: 7px 14px; }
   .panel-ui button.print-btn:hover { background: #15803d; }
 
   /* Tabel Editor Daftar Beban */
@@ -93,15 +95,15 @@
 <body>
 
 <div class="panel-ui">
-  <!-- Baris 1: Info Proyek & Pilihan Incoming Utama -->
+  <!-- Baris 1: Info Proyek, Incoming Utama & Tombol Ekspor -->
   <div class="row-bar">
-    <strong style="color:#38bdf8; font-size:13px;">SLD PDF GENERATOR</strong>
-    <input id="inProj" placeholder="Judul Proyek" value="WATER TREATMENT & UF SYSTEM" style="width:185px;" oninput="renderAll()">
-    <input id="inPanel" placeholder="Tag Panel" value="QX-01 MCC PANEL" style="width:125px;" oninput="renderAll()">
-    <input id="inDocNo" placeholder="No. Dokumen" value="SLD-MCC-001" style="width:105px;" oninput="renderAll()">
+    <strong style="color:#38bdf8; font-size:13px;">SLD GENERATOR</strong>
+    <input id="inProj" placeholder="Judul Proyek" value="WATER TREATMENT & UF SYSTEM" style="width:180px;" oninput="renderAll()">
+    <input id="inPanel" placeholder="Tag Panel" value="QX-01 MCC PANEL" style="width:120px;" oninput="renderAll()">
+    <input id="inDocNo" placeholder="No. Dokumen" value="SLD-MCC-001" style="width:100px;" oninput="renderAll()">
 
     <label>Incoming Pusat (QX-00):</label>
-    <select id="inIncomingMode" onchange="renderAll()" style="max-width:295px;">
+    <select id="inIncomingMode" onchange="renderAll()" style="max-width:275px;">
       <option value="AUTO">Otomatis (EZC Tipe N / ACB MVS)</option>
       <optgroup label="MCCB EasyPact EZC Tipe N (4P)">
         <option value="EZC100N|4P, 18kA, 100A|100A|MCCB">MCCB EZC100N 4P 100A 18kA</option>
@@ -140,7 +142,10 @@
       </optgroup>
     </select>
 
-    <button class="print-btn" onclick="printSheets()">Ekspor / Simpan PDF (A3)</button>
+    <div style="margin-left:auto; display:flex; gap:6px;">
+      <button class="cad-btn" onclick="exportAutoCAD()">Ekspor AutoCAD (.DXF)</button>
+      <button class="print-btn" onclick="printSheets()">Ekspor PDF (A3)</button>
+    </div>
   </div>
 
   <!-- Baris 2: Form Tambah / Edit Beban -->
@@ -148,6 +153,7 @@
     <input id="inName" placeholder="Nama Beban (mis: Pump UF-01)" value="Pump UF-01" style="width:135px;">
     <input id="inSpec" placeholder="Spesifikasi (mis: 120 m3/h; head 35 m)" value="120 m3/h; head 35 m" style="width:155px;">
     <select id="inKw" onchange="syncManualSelectors()">
+      <option value="0.5">0.5 kW</option>
       <option value="0.75">0.75 kW</option>
       <option value="1">1 kW</option>
       <option value="1.5">1.5 kW</option>
@@ -172,10 +178,11 @@
       <option value="160">160 kW</option>
     </select>
     <select id="inStarter" onchange="syncManualSelectors()">
-      <option value="AUTO">Starter: Otomatis</option>
+      <option value="AUTO">Tipe: Auto (Motor)</option>
       <option value="SD">Star-Delta (SD)</option>
       <option value="DOL">Direct On Line (DOL)</option>
       <option value="VSD">Inverter (VSD)</option>
+      <option value="BREAKER">Normal Load (Breaker Only)</option>
     </select>
     <select id="inStatus">
       <option value="Continuous">Continuous (Operasi)</option>
@@ -186,7 +193,7 @@
     <select id="inBreaker" title="Breaker Katalog Schneider 2025" style="max-width:155px;"></select>
     <select id="inMainDev" title="Kontaktor / VFD Katalog Schneider 2025" style="max-width:155px;"></select>
     <select id="inTor" title="TOR Katalog Schneider 2025" style="max-width:140px;"></select>
-    <select id="inPwrCable" title="Pilihan Kabel Daya Setara ke Motor" style="max-width:160px;"></select>
+    <select id="inPwrCable" title="Pilihan Kabel Daya Setara ke Beban" style="max-width:160px;"></select>
 
     <input id="inQty" type="number" min="1" max="20" value="1" title="Jumlah Unit" style="width:45px;">
     <button id="btnSaveMotor" onclick="saveMotorForm()">+ Tambah</button>
@@ -206,7 +213,7 @@
     <thead>
       <tr>
         <th>Tag</th><th>Nama Beban</th><th>Spesifikasi</th><th>kW</th><th>Status</th>
-        <th>Starter</th><th>Breaker</th><th>Kontaktor / VFD</th><th>TOR</th><th>Kabel Daya</th><th>Aksi</th>
+        <th>Tipe / Starter</th><th>Breaker</th><th>Kontaktor / VFD</th><th>TOR</th><th>Kabel Daya</th><th>Aksi</th>
       </tr>
     </thead>
     <tbody id="edTableBody"></tbody>
@@ -221,6 +228,7 @@
 // =========================================================================
 const BREAKER_OPTIONS = [
   { val: 'AUTO', label: 'Breaker: Otomatis' },
+  ...[6,10,16,20,25].map(a => ({ val: `1P, 10kA, ${a}A|iC60N (A9F741${String(a).padStart(2,'0')})`, label: `MCB Acti9 iC60N 1P ${a}A 10kA` })),
   ...[6,10,16,20,25].map(a => ({ val: `3P, 10kA, ${a}A|iC60N (A9F743${String(a).padStart(2,'0')})`, label: `MCB Acti9 iC60N 3P ${a}A 10kA` })),
   ...[32,40,50,60,75,80,100].map(a => ({ val: `3P, 18kA, ${a}A|EZC100N3${a<100?'0'+a:a}`, label: `MCCB EZC100N 3P ${a}A 18kA` })),
   ...[100,125,150,160,200,225,250].map(a => ({ val: `3P, 25kA, ${a}A|EZC250N3${a}`, label: `MCCB EZC250N 3P ${a}A 25kA` })),
@@ -229,6 +237,7 @@ const BREAKER_OPTIONS = [
 
 const MAIN_DEV_OPTIONS = [
   { val: 'AUTO', label: 'Kontaktor / VFD: Otomatis' },
+  { val: '-', label: 'Tanpa Kontaktor / VFD' },
   ...['LC1D09M7','LC1D12M7','LC1D18M7','LC1D25M7','LC1D32M7','LC1D38M7','LC1D40AM7','LC1D50AM7','LC1D65AM7','LC1D80M7','LC1D95M7','LC1D115M7','LC1D150M7']
     .map(c => ({ val: `${c} (3x)`, label: `SD: 3x ${c}` })),
   ...['LC1D09M7','LC1D12M7','LC1D18M7','LC1D25M7','LC1D32M7','LC1D38M7','LC1D40AM7','LC1D50AM7','LC1D65AM7','LC1D80M7','LC1D95M7']
@@ -240,7 +249,7 @@ const MAIN_DEV_OPTIONS = [
 
 const TOR_OPTIONS = [
   { val: 'AUTO', label: 'TOR: Otomatis' },
-  { val: 'NONE', label: 'Tanpa TOR (Built-in VFD)' },
+  { val: '-', label: 'Tanpa TOR' },
   ...[['0.10-0.16A','LRD01'],['0.16-0.25A','LRD02'],['0.25-0.40A','LRD03'],['0.40-0.63A','LRD04'],['0.63-1A','LRD05'],['1-1.6A','LRD06'],['1.6-2.5A','LRD07'],['2.5-4A','LRD08'],['4-6A','LRD10'],['5.5-8A','LRD12'],['7-10A','LRD14'],['9-13A','LRD16'],['12-18A','LRD21'],['16-24A','LRD22'],['23-32A','LRD32'],['30-38A','LRD35']]
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D09..D38]` })),
   ...[['9-13A','LRD313'],['12-18A','LRD318'],['17-25A','LRD325'],['23-32A','LRD332'],['30-40A','LRD340'],['37-50A','LRD350'],['48-65A','LRD365']]
@@ -249,17 +258,20 @@ const TOR_OPTIONS = [
     .map(t => ({ val: `${t[1]} (${t[0]})`, label: `${t[1]} (${t[0]}) [D80..D150]` }))
 ];
 
-// Pilihan Kabel Daya Setara (Field Power Cable ke Motor)
 const PWR_CABLE_OPTIONS = [
   { val: 'AUTO', label: 'Kabel Daya: Otomatis' },
-  { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (DOL/VFD)' },
-  { val: 'NYY 4x4mm²',   label: 'NYY 4x4mm² (DOL/VFD)' },
-  { val: 'NYY 4x6mm²',   label: 'NYY 4x6mm² (DOL/VFD)' },
-  { val: 'NYY 4x10mm²',  label: 'NYY 4x10mm² (DOL/VFD)' },
-  { val: 'NYY 4x16mm²',  label: 'NYY 4x16mm² (DOL/VFD)' },
-  { val: 'NYY 4x25mm²',  label: 'NYY 4x25mm² (VFD)' },
-  { val: 'NYY 4x35mm²',  label: 'NYY 4x35mm² (VFD)' },
-  { val: 'NYY 4x50mm²',  label: 'NYY 4x50mm² (VFD)' },
+  { val: 'NYY 3x2.5mm²', label: 'NYY 3x2.5mm² (1-Phase)' },
+  { val: 'NYY 3x4mm²',   label: 'NYY 3x4mm² (1-Phase)' },
+  { val: 'NYY 4x2.5mm²', label: 'NYY 4x2.5mm² (3-Phase)' },
+  { val: 'NYY 4x4mm²',   label: 'NYY 4x4mm² (3-Phase)' },
+  { val: 'NYY 4x6mm²',   label: 'NYY 4x6mm² (3-Phase)' },
+  { val: 'NYY 4x10mm²',  label: 'NYY 4x10mm² (3-Phase)' },
+  { val: 'NYY 4x16mm²',  label: 'NYY 4x16mm² (3-Phase)' },
+  { val: 'NYY 4x25mm²',  label: 'NYY 4x25mm² (3-Phase)' },
+  { val: 'NYY 4x35mm²',  label: 'NYY 4x35mm² (3-Phase)' },
+  { val: 'NYY 4x50mm²',  label: 'NYY 4x50mm² (3-Phase)' },
+  { val: 'NYY 4x70mm²',  label: 'NYY 4x70mm² (3-Phase)' },
+  { val: 'NYY 4x95mm²',  label: 'NYY 4x95mm² (3-Phase)' },
   { val: '2x NYY 4x2.5mm²', label: '2x NYY 4x2.5mm² (SD)' },
   { val: '2x NYY 4x4mm²',   label: '2x NYY 4x4mm² (SD)' },
   { val: '2x NYY 4x6mm²',   label: '2x NYY 4x6mm² (SD)' },
@@ -270,7 +282,7 @@ const PWR_CABLE_OPTIONS = [
   { val: '2x NYY 4x50mm²',  label: '2x NYY 4x50mm² (SD)' }
 ];
 
-// Tabel Otomatis Katalog Schneider (<32A -> iC60N 10kA | >=32A -> EZC100N 18kA)
+// Tabel Otomatis Katalog Schneider
 const AUTO_SD = {
   7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'LC1D09M7 (3x)',  tor: 'LRD14 (7-10A)',   pwr: '2x NYY 4x2.5mm²' },
   11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'LC1D12M7 (3x)',  tor: 'LRD16 (9-13A)',   pwr: '2x NYY 4x2.5mm²' },
@@ -285,6 +297,7 @@ const AUTO_SD = {
 };
 
 const AUTO_DOL = {
+  0.5:  { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD06 (1-1.6A)',  pwr: 'NYY 4x2.5mm²' },
   0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD07 (1.6-2.5A)',pwr: 'NYY 4x2.5mm²' },
   1:    { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²' },
   1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'LC1D09M7 (1x)', tor: 'LRD08 (2.5-4A)',  pwr: 'NYY 4x2.5mm²' },
@@ -299,23 +312,43 @@ const AUTO_DOL = {
 };
 
 const AUTO_VSD = {
-  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'ATV320U07N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U15N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U22N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U30N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  4:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U40N4C', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'ATV320U55N4B', tor: 'NONE', pwr: 'NYY 4x2.5mm²' },
-  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'ATV320U75N4B', tor: 'NONE', pwr: 'NYY 4x4mm²' },
-  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'ATV320D11N4B', tor: 'NONE', pwr: 'NYY 4x6mm²' },
-  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'ATV320D15N4B', tor: 'NONE', pwr: 'NYY 4x6mm²' },
-  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'ATV610D18N4',  tor: 'NONE', pwr: 'NYY 4x10mm²' },
-  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'ATV610D22N4',  tor: 'NONE', pwr: 'NYY 4x10mm²' },
-  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'ATV610D30N4',  tor: 'NONE', pwr: 'NYY 4x16mm²' },
-  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'ATV610D37N4',  tor: 'NONE', pwr: 'NYY 4x25mm²' },
-  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: 'NONE', pwr: 'NYY 4x25mm²' },
-  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' },
-  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' },
-  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: 'NONE', pwr: 'NYY 4x50mm²' }
+  0.75: { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: 'ATV320U07N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  1.5:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U15N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  2.2:  { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: 'ATV320U22N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  3:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U30N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  4:    { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: 'ATV320U40N4C', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  5.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: 'ATV320U55N4B', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  7.5:  { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: 'ATV320U75N4B', tor: '-', pwr: 'NYY 4x4mm²' },
+  11:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: 'ATV320D11N4B', tor: '-', pwr: 'NYY 4x6mm²' },
+  15:   { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: 'ATV320D15N4B', tor: '-', pwr: 'NYY 4x6mm²' },
+  18.5: { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: 'ATV610D18N4',  tor: '-', pwr: 'NYY 4x10mm²' },
+  22:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: 'ATV610D22N4',  tor: '-', pwr: 'NYY 4x10mm²' },
+  30:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: 'ATV610D30N4',  tor: '-', pwr: 'NYY 4x16mm²' },
+  37:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: 'ATV610D37N4',  tor: '-', pwr: 'NYY 4x25mm²' },
+  45:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: 'ATV610D45N4',  tor: '-', pwr: 'NYY 4x25mm²' },
+  75:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: 'ATV610D75N4',  tor: '-', pwr: 'NYY 4x50mm²' },
+  90:   { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: 'ATV610D90N4',  tor: '-', pwr: 'NYY 4x50mm²' },
+  160:  { breaker: '3P, 36kA, 400A', bModel: 'EZC400N3400N',     contactor: 'ATV610C16N4',  tor: '-', pwr: 'NYY 4x50mm²' }
+};
+
+// Tabel Otomatis Normal Load / Outgoing Feeder (Breaker Only)
+const AUTO_BREAKER_LOAD = {
+  1.5:  { breaker: '3P, 10kA, 6A',   bModel: 'iC60N (A9F74306)', contactor: '-', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  3:    { breaker: '3P, 10kA, 10A',  bModel: 'iC60N (A9F74310)', contactor: '-', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  5.5:  { breaker: '3P, 10kA, 16A',  bModel: 'iC60N (A9F74316)', contactor: '-', tor: '-', pwr: 'NYY 4x2.5mm²' },
+  7.5:  { breaker: '3P, 10kA, 20A',  bModel: 'iC60N (A9F74320)', contactor: '-', tor: '-', pwr: 'NYY 4x4mm²' },
+  11:   { breaker: '3P, 10kA, 25A',  bModel: 'iC60N (A9F74325)', contactor: '-', tor: '-', pwr: 'NYY 4x6mm²' },
+  15:   { breaker: '3P, 18kA, 32A',  bModel: 'EZC100N3032',      contactor: '-', tor: '-', pwr: 'NYY 4x6mm²' },
+  18.5: { breaker: '3P, 18kA, 40A',  bModel: 'EZC100N3040',      contactor: '-', tor: '-', pwr: 'NYY 4x10mm²' },
+  22:   { breaker: '3P, 18kA, 50A',  bModel: 'EZC100N3050',      contactor: '-', tor: '-', pwr: 'NYY 4x10mm²' },
+  30:   { breaker: '3P, 18kA, 60A',  bModel: 'EZC100N3060',      contactor: '-', tor: '-', pwr: 'NYY 4x16mm²' },
+  37:   { breaker: '3P, 18kA, 75A',  bModel: 'EZC100N3075',      contactor: '-', tor: '-', pwr: 'NYY 4x25mm²' },
+  45:   { breaker: '3P, 18kA, 100A', bModel: 'EZC100N3100',      contactor: '-', tor: '-', pwr: 'NYY 4x35mm²' },
+  55:   { breaker: '3P, 25kA, 125A', bModel: 'EZC250N3125',      contactor: '-', tor: '-', pwr: 'NYY 4x50mm²' },
+  75:   { breaker: '3P, 25kA, 160A', bModel: 'EZC250N3160',      contactor: '-', tor: '-', pwr: 'NYY 4x70mm²' },
+  90:   { breaker: '3P, 25kA, 200A', bModel: 'EZC250N3200',      contactor: '-', tor: '-', pwr: 'NYY 4x95mm²' },
+  110:  { breaker: '3P, 25kA, 250A', bModel: 'EZC250N3250',      contactor: '-', tor: '-', pwr: 'NYY 4x95mm²' },
+  160:  { breaker: '3P, 36kA, 320A', bModel: 'EZC400N3320N',     contactor: '-', tor: '-', pwr: '2x NYY 4x50mm²' }
 };
 
 function populateDropdowns() {
@@ -327,7 +360,7 @@ function populateDropdowns() {
 
 function resolveMotorSpec(m) {
   const starter = (!m.starterPref || m.starterPref === 'AUTO') ? (m.kw >= 7.5 ? 'SD' : 'DOL') : m.starterPref;
-  const table = starter === 'VSD' ? AUTO_VSD : (starter === 'SD' ? AUTO_SD : AUTO_DOL);
+  const table = starter === 'BREAKER' ? AUTO_BREAKER_LOAD : (starter === 'VSD' ? AUTO_VSD : (starter === 'SD' ? AUTO_SD : AUTO_DOL));
   const keys = Object.keys(table).map(Number).sort((a, b) => a - b);
   const matchKey = keys.find(k => k >= m.kw) || keys[keys.length - 1];
   const base = { ...table[matchKey], starter };
@@ -398,7 +431,7 @@ function syncManualSelectors() {
 }
 
 function saveMotorForm() {
-  const baseName = document.getElementById('inName').value.trim() || 'Pump';
+  const baseName = document.getElementById('inName').value.trim() || 'Load';
   const spec = document.getElementById('inSpec').value.trim() || '-';
   const kw = parseFloat(document.getElementById('inKw').value);
   const starterPref = document.getElementById('inStarter').value;
@@ -491,12 +524,13 @@ function downloadTemplate() {
     ['Load Name', 'Specification', 'kW', 'Status', 'Starter', 'Field Power Cable'],
     ['Pump UF-01', '120 m3/h; head 35 m', 18.5, 'Continuous', 'SD', 'AUTO'],
     ['Pump UF-02', '120 m3/h; head 35 m', 18.5, 'Standby', 'SD', 'AUTO'],
-    ['Dosing Pump-01', '250 L/h; 5 bar', 1, 'Continuous', 'DOL', 'AUTO']
+    ['Dosing Pump-01', '250 L/h; 5 bar', 1, 'Continuous', 'DOL', 'AUTO'],
+    ['Control & Lighting Panel', '1-Phase 220VAC Feeder', 3, 'Continuous', 'BREAKER', 'NYY 3x2.5mm²']
   ];
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(wsData);
   XLSX.utils.book_append_sheet(wb, ws, 'LoadList');
-  XLSX.writeFile(wb, 'Template_SLD_Motor.xlsx');
+  XLSX.writeFile(wb, 'Template_SLD_LoadList.xlsx');
 }
 
 function importExcel(e) {
@@ -509,11 +543,11 @@ function importExcel(e) {
     const rows = XLSX.utils.sheet_to_json(ws);
     if (rows.length > 0) {
       motors = rows.map((r, idx) => ({
-        name: String(r['Load Name'] || r['Nama Beban'] || r['Name'] || `Motor-${idx+1}`),
+        name: String(r['Load Name'] || r['Nama Beban'] || r['Name'] || `Load-${idx+1}`),
         spec: String(r['Specification'] || r['Spesifikasi'] || r['Spec'] || '-'),
         kw: parseFloat(r['kW'] || r['KW'] || 1),
         status: String(r['Status'] || 'Continuous').toLowerCase().includes('stand') ? 'Standby' : 'Continuous',
-        starterPref: String(r['Starter'] || 'AUTO').toUpperCase(),
+        starterPref: String(r['Starter'] || r['Tipe'] || 'AUTO').toUpperCase(),
         customBreaker: 'AUTO',
         customMainDev: 'AUTO',
         customTor: 'AUTO',
@@ -528,7 +562,7 @@ function importExcel(e) {
 }
 
 // =========================================================================
-// RENDER SVG SLD & MOTOR LOAD LIST (FULL ENGLISH DRAWING & SCHEDULE)
+// RENDER SVG SLD & LOAD LIST (FULL ENGLISH DRAWING & SCHEDULE)
 // =========================================================================
 function titleBlockHTML(sheetNo, totalSheets, subtitle) {
   const proj = document.getElementById('inProj').value || 'MOTOR CONTROL CENTER';
@@ -544,8 +578,8 @@ function titleBlockHTML(sheetNo, totalSheets, subtitle) {
           2. DOL : Direct On Line Starter<br>
           3. SD : Star-Delta Starter<br>
           4. VSD : Variable Speed Drive<br>
-          5. 1~ : 1-Phase, 220VAC Control<br>
-          6. 3~ : 3-Phase, 380VAC Power
+          5. BREAKER : Direct Feeder Outgoing<br>
+          6. 1~ : 1-Phase, 220VAC | 3~ : 3-Phase, 380VAC
         </div>
       </div>
       <div>
@@ -570,28 +604,62 @@ function titleBlockHTML(sheetNo, totalSheets, subtitle) {
 function renderFeederSVG(m, idx, x) {
   const num = String(idx + 1).padStart(2, '0');
   const c = resolveMotorSpec(m);
+  const isBreakerOnly = c.starter === 'BREAKER';
   const isSD = c.starter === 'SD';
-  const hasTor = c.tor && c.tor !== 'NONE';
+  const hasTor = !isBreakerOnly && c.tor && c.tor !== '-' && c.tor !== 'NONE';
+  const is1Phase = c.breaker.startsWith('1P') || c.pwr.includes('3x');
 
   const devTitle = isSD ? `K${num}M, K${num}D, K${num}Y (SD)` : (c.starter === 'VSD' ? `VSD-${num}` : `K${num}M (DOL)`);
 
-  const torSVG = hasTor ? `
+  // Jalur tengah antara Breaker (y=148) dan Terminal XP (y=298)
+  let middleSectionSVG = '';
+  if (isBreakerOnly) {
+    middleSectionSVG = `<line x1="${x}" y1="148" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>`;
+  } else {
+    const torSVG = hasTor ? `
       <line x1="${x}" y1="226" x2="${x}" y2="244" stroke="#000" stroke-width="1.6"/>
       <rect x="${x-46}" y="244" width="92" height="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
       <text x="${x}" y="255" font-weight="bold" font-size="8.2">TOR-${num}</text>
       <text x="${x}" y="265" font-size="7.8">${c.tor}</text>
       <line x1="${x}" y1="270" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>
-  ` : `
+    ` : `
       <line x1="${x}" y1="226" x2="${x}" y2="298" stroke="#000" stroke-width="1.6"/>
+    `;
+    middleSectionSVG = `
+      <line x1="${x}" y1="148" x2="${x}" y2="188" stroke="#000" stroke-width="1.6"/>
+      <rect x="${x-64}" y="188" width="128" height="38" rx="2" fill="#f8fafc" stroke="#000" stroke-width="1.5"/>
+      <text x="${x}" y="203" font-weight="bold" font-size="8.2">${devTitle}</text>
+      <text x="${x}" y="217" font-size="8.2">${c.contactor}</text>
+      ${torSVG}
+    `;
+  }
+
+  // Control MCB hanya muncul jika motor starter (SD / DOL / VSD)
+  const ctrlMcbSVG = isBreakerOnly ? '' : `
+      <line x1="${x+30}" y1="100" x2="${x+30}" y2="116" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
+      <circle cx="${x+30}" cy="100" r="2.5" fill="#b91c1c"/>
+      <rect x="${x+22}" y="116" width="16" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1.2"/>
+      <text x="${x+42}" y="126" text-anchor="start" fill="#b91c1c" font-weight="bold">Q-${num}</text>
+      <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
+  `;
+
+  // Simbol Beban di Ujung Bawah (cy=430): Kotak Feeder untuk Normal Load, Lingkaran M 3~ untuk Motor
+  const loadSymbolSVG = isBreakerOnly ? `
+      <rect x="${x-22}" y="412" width="44" height="34" rx="2" fill="#fff" stroke="#000" stroke-width="1.8"/>
+      <text x="${x}" y="427" font-weight="bold" font-size="9.5">LOAD</text>
+      <text x="${x}" y="439" font-size="8">${is1Phase ? '1~' : '3~'}</text>
+  ` : `
+      <circle cx="${x}" cy="430" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
+      <text x="${x}" y="429" font-weight="bold" font-size="11">M</text>
+      <text x="${x}" y="440" font-size="8.5">3~</text>
   `;
 
   return `
     <g font-size="8.5" text-anchor="middle">
-      <!-- Tap Main Busbar & Control Busbar -->
+      <!-- Tap Main Busbar -->
       <line x1="${x}" y1="82" x2="${x}" y2="116" stroke="#000" stroke-width="1.6"/>
       <circle cx="${x}" cy="82" r="3" fill="#000"/>
-      <line x1="${x+30}" y1="100" x2="${x+30}" y2="116" stroke="#b91c1c" stroke-width="1.1" stroke-dasharray="3,2"/>
-      <circle cx="${x+30}" cy="100" r="2.5" fill="#b91c1c"/>
+      ${ctrlMcbSVG}
 
       <!-- Power Breaker (QD) -->
       <rect x="${x-12}" y="116" width="24" height="32" fill="#fff" stroke="#000" stroke-width="1.5"/>
@@ -600,36 +668,25 @@ function renderFeederSVG(m, idx, x) {
       <text x="${x-16}" y="136" text-anchor="end" font-size="7.8">${c.breaker}</text>
       <text x="${x-16}" y="146" text-anchor="end" font-size="7.5">(${c.bModel})</text>
 
-      <!-- Control MCB (Q) -->
-      <rect x="${x+22}" y="116" width="16" height="24" fill="#fff" stroke="#b91c1c" stroke-width="1.2"/>
-      <text x="${x+42}" y="126" text-anchor="start" fill="#b91c1c" font-weight="bold">Q-${num}</text>
-      <text x="${x+42}" y="136" text-anchor="start" fill="#b91c1c" font-size="7.5">1P, 6kA, 6A</text>
+      <!-- Kontaktor/VFD & TOR (atau garis langsung untuk Normal Load) -->
+      ${middleSectionSVG}
 
-      <!-- Contactor / VFD Box -->
-      <line x1="${x}" y1="148" x2="${x}" y2="188" stroke="#000" stroke-width="1.6"/>
-      <rect x="${x-64}" y="188" width="128" height="38" rx="2" fill="#f8fafc" stroke="#000" stroke-width="1.5"/>
-      <text x="${x}" y="203" font-weight="bold" font-size="8.2">${devTitle}</text>
-      <text x="${x}" y="217" font-size="8.2">${c.contactor}</text>
-
-      <!-- TOR & Terminal Block XP (y=298) -->
-      ${torSVG}
+      <!-- Terminal Block XP (y=298) -->
       <circle cx="${x}" cy="298" r="4" fill="#fff" stroke="#000" stroke-width="1.5"/>
       <text x="${x+8}" y="301" text-anchor="start" font-weight="bold">XP-${num}</text>
 
-      <!-- Field Power Cable to Motor (Diturunkan agar jalur kabel lega & motor turun ke cy=430) -->
+      <!-- Field Power Cable ke Beban (cy=430) -->
       <line x1="${x}" y1="302" x2="${x}" y2="412" stroke="#000" stroke-width="1.6"/>
       <text x="${x+8}" y="358" text-anchor="start" font-size="8.2" font-weight="600" fill="#0f172a">${c.pwr}</text>
 
-      <!-- 3-Phase Motor Symbol -->
-      <circle cx="${x}" cy="430" r="18" fill="#fff" stroke="#000" stroke-width="1.8"/>
-      <text x="${x}" y="429" font-weight="bold" font-size="11">M</text>
-      <text x="${x}" y="440" font-size="8.5">3~</text>
+      <!-- Simbol Beban (Motor / Feeder Load) -->
+      ${loadSymbolSVG}
 
       <!-- Load Details -->
       <text x="${x}" y="462" font-weight="bold" font-size="9.2">${m.name}</text>
       <text x="${x}" y="474" font-size="7.8">${m.spec}</text>
       <text x="${x}" y="486" font-weight="bold" fill="${m.status === 'Continuous' ? '#15803d' : '#b45309'}">Duty: ${m.status}</text>
-      <text x="${x}" y="498" font-weight="bold">${m.kw} kW, 380V, 50Hz</text>
+      <text x="${x}" y="498" font-weight="bold">${m.kw} kW, ${is1Phase ? '220V, 1~' : '380V, 3~'}, 50Hz</text>
     </g>`;
 }
 
@@ -638,7 +695,7 @@ function renderAll() {
 
   // Render tabel editor daftar beban (UI Bahasa Indonesia)
   document.getElementById('edTableBody').innerHTML = motors.length === 0
-    ? '<tr><td colspan="11">Belum ada beban motor. Silakan tambah beban atau impor Excel.</td></tr>'
+    ? '<tr><td colspan="11">Belum ada daftar beban. Silakan tambah beban atau impor Excel.</td></tr>'
     : motors.map((m, i) => {
         const num = String(i + 1).padStart(2, '0');
         const c = resolveMotorSpec(m);
@@ -703,12 +760,12 @@ function renderAll() {
               ${feedersSVG}
             </svg>
           </div>
-          ${titleBlockHTML(s + 1, totalSheets, 'MOTOR FEEDERS (SD / DOL / VSD)')}
+          ${titleBlockHTML(s + 1, totalSheets, 'OUTGOING FEEDERS (MOTOR & NORMAL LOAD)')}
         </div>
       </div>`;
   }
 
-  // Motor Load List & Component Schedule (English)
+  // Load List & Component Schedule (English)
   const rows = motors.map((m, i) => {
     const num = String(i + 1).padStart(2, '0');
     const c = resolveMotorSpec(m);
@@ -732,7 +789,7 @@ function renderAll() {
       <div class="frame">
         <div class="canvas-area ll-wrap">
           <div class="ll-header">
-            <h3>MOTOR LOAD LIST &amp; COMPONENT SCHEDULE</h3>
+            <h3>LOAD LIST &amp; COMPONENT SCHEDULE</h3>
             <span style="font-size:10px; font-weight:600;">MAIN INCOMING (${inc.devType}): ${inc.model} — ${inc.rating} | Running Current (Cont.): ~${Math.round(inc.irun)} A</span>
           </div>
           <div class="summary-grid">
@@ -753,7 +810,7 @@ function renderAll() {
             <thead>
               <tr>
                 <th>No</th><th>Tag</th><th>Load Description</th><th>Specification</th><th>Power (kW)</th>
-                <th>Duty</th><th>Starter</th><th>Circuit Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>Thermal Overload</th><th>Field Power Cable</th>
+                <th>Duty</th><th>Feeder Type</th><th>Circuit Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>Thermal Overload</th><th>Field Power Cable</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -762,11 +819,253 @@ function renderAll() {
             Note: Main incoming protective device (${inc.devType} ${inc.model} — ${inc.rating}) is sized based on continuous operating load (${kwCont.toFixed(1)} kW) at 380V, 3-phase, 50Hz.
           </div>
         </div>
-        ${titleBlockHTML(totalSheets, totalSheets, 'MOTOR LOAD LIST SCHEDULE')}
+        ${titleBlockHTML(totalSheets, totalSheets, 'LOAD LIST & COMPONENT SCHEDULE')}
       </div>
     </div>`;
 
   document.getElementById('outputSheets').innerHTML = html;
+}
+
+// =========================================================================
+// EXPORT TO AUTOCAD (.DXF R12 ASCII FORMAT - A3 LANDSCAPE SCALE 1:1 MM)
+// =========================================================================
+function exportAutoCAD() {
+  const proj = document.getElementById('inProj').value || 'MOTOR CONTROL CENTER';
+  const panel = document.getElementById('inPanel').value || 'QX-01';
+  const docNo = document.getElementById('inDocNo').value || 'SLD-001';
+  const today = new Date().toLocaleDateString('en-GB');
+
+  const kwCont = motors.filter(m => m.status === 'Continuous').reduce((a, b) => a + b.kw, 0);
+  const kwStby = motors.filter(m => m.status === 'Standby').reduce((a, b) => a + b.kw, 0);
+  const kwTotal = kwCont + kwStby;
+  const inc = getIncomingSpec(kwCont);
+
+  const perSheet = 4;
+  const sldSheetCount = Math.max(1, Math.ceil(motors.length / perSheet));
+  const totalSheets = sldSheetCount + 1;
+
+  let dxf = [];
+  const add = (...lines) => lines.forEach(l => dxf.push(String(l)));
+  const clean = s => String(s || '').replace(/²/g, '2').replace(/~/g, '-ph').replace(/—/g, '-');
+
+  // Header & Layer Definitions
+  add(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',0,'ENDSEC');
+  add(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,6);
+  [
+    ['FRAME', 7],
+    ['BUSBAR', 1],
+    ['BREAKER', 3],
+    ['EQUIPMENT', 5],
+    ['CABLE', 4],
+    ['TEXT', 7]
+  ].forEach(([name, color]) => {
+    add(0,'LAYER',2,name,70,0,62,color,6,'CONTINUOUS');
+  });
+  add(0,'ENDTAB',0,'ENDSEC');
+  add(0,'SECTION',2,'ENTITIES');
+
+  const line = (x1, y1, x2, y2, layer='FRAME') => {
+    add(0,'LINE',8,layer,10,x1.toFixed(2),20,y1.toFixed(2),30,'0.0',11,x2.toFixed(2),21,y2.toFixed(2),31,'0.0');
+  };
+  const rect = (x1, y1, x2, y2, layer='FRAME') => {
+    line(x1,y1,x2,y1,layer); line(x2,y1,x2,y2,layer); line(x2,y2,x1,y2,layer); line(x1,y2,x1,y1,layer);
+  };
+  const circle = (cx, cy, r, layer='EQUIPMENT') => {
+    add(0,'CIRCLE',8,layer,10,cx.toFixed(2),20,cy.toFixed(2),30,'0.0',40,r.toFixed(2));
+  };
+  const text = (x, y, h, str, align='LEFT', layer='TEXT') => {
+    const val = clean(str);
+    if (!val) return;
+    if (align === 'CENTER') {
+      add(0,'TEXT',8,layer,10,x.toFixed(2),20,y.toFixed(2),30,'0.0',40,h.toFixed(2),1,val,72,1,11,x.toFixed(2),21,y.toFixed(2),31,'0.0');
+    } else if (align === 'RIGHT') {
+      add(0,'TEXT',8,layer,10,x.toFixed(2),20,y.toFixed(2),30,'0.0',40,h.toFixed(2),1,val,72,2,11,x.toFixed(2),21,y.toFixed(2),31,'0.0');
+    } else {
+      add(0,'TEXT',8,layer,10,x.toFixed(2),20,y.toFixed(2),30,'0.0',40,h.toFixed(2),1,val);
+    }
+  };
+
+  // Helper gambar A3 Border & Title Block di koordinat X offset (ox)
+  const drawA3Frame = (ox, sheetNo, subtitle) => {
+    const W = 406, H = 283, tbW = 76;
+    const tbX = ox + W - tbW;
+    rect(ox, 0, ox + W, H, 'FRAME');
+    line(tbX, 0, tbX, H, 'FRAME');
+
+    // Title Block Sections (Y=0 di bawah, Y=283 di atas)
+    line(tbX, H - 24, ox + W, H - 24, 'FRAME');
+    text(tbX + 3, H - 6, 3.2, 'KEY PLAN');
+    text(tbX + 3, H - 12, 2.8, `PANEL: ${panel}`);
+    text(tbX + 3, H - 18, 2.5, '380/220V, 3-PHASE, 4-WIRE, 50Hz');
+
+    line(tbX, H - 68, ox + W, H - 68, 'FRAME');
+    text(tbX + 3, H - 30, 3.2, 'GENERAL NOTES');
+    text(tbX + 3, H - 36, 2.3, '1. ALL DIMENSIONS IN MM.');
+    text(tbX + 3, H - 41, 2.3, '2. DOL : Direct On Line Starter');
+    text(tbX + 3, H - 46, 2.3, '3. SD  : Star-Delta Starter');
+    text(tbX + 3, H - 51, 2.3, '4. VSD : Variable Speed Drive');
+    text(tbX + 3, H - 56, 2.3, '5. BREAKER : Direct Feeder Outgoing');
+
+    line(tbX, 66, ox + W, 66, 'FRAME');
+    text(tbX + 3, 60, 3.0, 'PROJECT TITLE');
+    text(tbX + 3, 53, 2.6, proj.substring(0, 34));
+
+    line(tbX, 42, ox + W, 42, 'FRAME');
+    text(tbX + 3, 36, 3.0, 'DRAWING TITLE');
+    text(tbX + 3, 30, 2.6, 'SINGLE LINE DIAGRAM');
+    text(tbX + 3, 24, 2.3, subtitle.substring(0, 36));
+
+    line(tbX, 28, ox + W, 28, 'FRAME');
+    line(tbX, 14, ox + W, 14, 'FRAME');
+    line(tbX + 38, 0, tbX + 38, 42, 'FRAME');
+
+    text(tbX + 3, 36 - 13, 2.2, 'SIZE: A3');
+    text(tbX + 41, 36 - 13, 2.2, 'SCALE: NTS');
+    text(tbX + 3, 22 - 13, 2.2, `DATE: ${today}`);
+    text(tbX + 41, 22 - 13, 2.2, 'REV: 00');
+    text(tbX + 3, 8 - 13 + 10, 2.2, `DOC: ${docNo}`);
+    text(tbX + 41, 8 - 13 + 10, 2.2, `SHT ${String(sheetNo).padStart(2,'0')}/${String(totalSheets).padStart(2,'0')}`);
+  };
+
+  // Render SLD Sheets ke DXF
+  for (let s = 0; s < sldSheetCount; s++) {
+    const ox = s * 440;
+    drawA3Frame(ox, s + 1, 'OUTGOING FEEDERS');
+    const chunk = motors.slice(s * perSheet, (s + 1) * perSheet);
+
+    const yMainBus = 236;
+    const yCtrlBus = 226;
+    line(ox + 10, yMainBus, ox + 320, yMainBus, 'BUSBAR');
+    line(ox + 10, yCtrlBus, ox + 320, yCtrlBus, 'BUSBAR');
+
+    if (s === 0) {
+      text(ox + 10, 272, 2.8, 'FROM POWER SOURCE 380V, 3-PH, 50Hz');
+      line(ox + 22, 269, ox + 22, yMainBus, 'BUSBAR');
+      rect(ox + 15, 250, ox + 29, 263, 'BREAKER');
+      text(ox + 22, 257, 2.4, 'QX-00', 'CENTER');
+      text(ox + 22, 252, 2.0, `(${inc.devType})`, 'CENTER');
+      text(ox + 32, 259, 2.5, inc.model);
+      text(ox + 32, 254, 2.2, inc.rating);
+      text(ox + 90, yMainBus + 3, 2.8, `MAIN BUSBAR 380V, 3-PH, 50Hz (${inc.bus})`);
+    } else {
+      text(ox + 12, yMainBus + 3, 2.8, `MAIN BUSBAR 380V, 3-PH, 50Hz (${inc.bus})`);
+    }
+    text(ox + 12, yCtrlBus + 2.2, 2.2, 'CONTROL BUSBAR AC 220V');
+
+    chunk.forEach((m, i) => {
+      const idx = s * perSheet + i;
+      const num = String(idx + 1).padStart(2, '0');
+      const c = resolveMotorSpec(m);
+      const isBreakerOnly = c.starter === 'BREAKER';
+      const isSD = c.starter === 'SD';
+      const hasTor = !isBreakerOnly && c.tor && c.tor !== '-' && c.tor !== 'NONE';
+      const is1Phase = c.breaker.startsWith('1P') || c.pwr.includes('3x');
+      const fx = ox + 55 + i * 74;
+
+      // Tap & Breaker QD
+      circle(fx, yMainBus, 1.2, 'BUSBAR');
+      line(fx, yMainBus, fx, 216, 'BREAKER');
+      rect(fx - 4, 198, fx + 4, 216, 'BREAKER');
+      line(fx, 201, fx, 213, 'BREAKER');
+      text(fx - 6, 210, 2.4, `QD-${num}`, 'RIGHT');
+      text(fx - 6, 205, 2.1, c.breaker, 'RIGHT');
+      text(fx - 6, 200, 2.0, `(${c.bModel})`, 'RIGHT');
+
+      if (!isBreakerOnly) {
+        circle(fx + 10, yCtrlBus, 1.0, 'BUSBAR');
+        line(fx + 10, yCtrlBus, fx + 10, 216, 'BREAKER');
+        rect(fx + 7, 203, fx + 13, 216, 'BREAKER');
+        text(fx + 15, 210, 2.2, `Q-${num}`);
+        text(fx + 15, 205, 1.9, '1P, 6kA, 6A');
+
+        // Contactor / VFD
+        line(fx, 198, fx, 178, 'EQUIPMENT');
+        rect(fx - 20, 158, fx + 20, 178, 'EQUIPMENT');
+        const devTitle = isSD ? `K${num}M, K${num}D, K${num}Y (SD)` : (c.starter === 'VSD' ? `VSD-${num}` : `K${num}M (DOL)`);
+        text(fx, 170, 2.3, devTitle, 'CENTER');
+        text(fx, 163, 2.2, c.contactor, 'CENTER');
+
+        if (hasTor) {
+          line(fx, 158, fx, 148, 'EQUIPMENT');
+          rect(fx - 15, 134, fx + 15, 148, 'EQUIPMENT');
+          text(fx, 142, 2.2, `TOR-${num}`, 'CENTER');
+          text(fx, 137, 2.0, c.tor, 'CENTER');
+          line(fx, 134, fx, 118, 'EQUIPMENT');
+        } else {
+          line(fx, 158, fx, 118, 'EQUIPMENT');
+        }
+      } else {
+        line(fx, 198, fx, 118, 'CABLE');
+      }
+
+      // Terminal XP & Field Cable
+      circle(fx, 116, 1.8, 'EQUIPMENT');
+      text(fx + 3, 115, 2.4, `XP-${num}`);
+      line(fx, 114, fx, 56, 'CABLE');
+      text(fx + 3, 85, 2.3, c.pwr, 'LEFT', 'CABLE');
+
+      // Load Symbol
+      if (isBreakerOnly) {
+        rect(fx - 8, 42, fx + 8, 56, 'EQUIPMENT');
+        text(fx, 50, 2.5, 'LOAD', 'CENTER');
+        text(fx, 44, 2.2, is1Phase ? '1-ph' : '3-ph', 'CENTER');
+      } else {
+        circle(fx, 48, 8, 'EQUIPMENT');
+        text(fx, 48, 3.0, 'M', 'CENTER');
+        text(fx, 43, 2.2, '3-ph', 'CENTER');
+      }
+
+      // Load Labels
+      text(fx, 33, 2.5, m.name, 'CENTER');
+      text(fx, 28, 2.1, m.spec, 'CENTER');
+      text(fx, 23, 2.1, `Duty: ${m.status}`, 'CENTER');
+      text(fx, 18, 2.2, `${m.kw} kW, ${is1Phase ? '220V, 1-ph' : '380V, 3-ph'}, 50Hz`, 'CENTER');
+    });
+  }
+
+  // Sheet Terakhir: Load List Schedule di DXF
+  const llOx = sldSheetCount * 440;
+  drawA3Frame(llOx, totalSheets, 'LOAD LIST SCHEDULE');
+  text(llOx + 8, 270, 3.6, 'LOAD LIST & COMPONENT SCHEDULE');
+  text(llOx + 8, 263, 2.5, `INCOMING (${inc.devType}): ${inc.model} - ${inc.rating} | Continuous: ${kwCont.toFixed(1)} kW | Standby: ${kwStby.toFixed(1)} kW | Total: ${kwTotal.toFixed(1)} kW`);
+
+  const cols = [8, 16, 32, 74, 122, 138, 162, 184, 234, 266, 294, 324];
+  const headers = ['No', 'Tag', 'Load Description', 'Specification', 'kW', 'Duty', 'Type', 'Breaker', 'Contactor/VFD', 'TOR', 'Field Cable'];
+  let yRow = 254;
+  rect(llOx + cols[0], yRow - 7, llOx + cols[11], yRow, 'FRAME');
+  headers.forEach((h, cIdx) => {
+    if (cIdx > 0) line(llOx + cols[cIdx], yRow - 7, llOx + cols[cIdx], yRow, 'FRAME');
+    text(llOx + cols[cIdx] + 1.5, yRow - 4.8, 2.2, h);
+  });
+
+  motors.forEach((m, i) => {
+    yRow -= 6.5;
+    if (yRow < 14) return;
+    const num = String(i + 1).padStart(2, '0');
+    const c = resolveMotorSpec(m);
+    const vals = [
+      String(i + 1), `XP-${num}`, m.name.substring(0, 22), m.spec.substring(0, 26),
+      String(m.kw), m.status, c.starter, `${c.breaker} (${c.bModel})`.substring(0, 27),
+      c.contactor.substring(0, 17), c.tor.substring(0, 15), c.pwr
+    ];
+    rect(llOx + cols[0], yRow - 6.5, llOx + cols[11], yRow, 'FRAME');
+    vals.forEach((v, cIdx) => {
+      if (cIdx > 0) line(llOx + cols[cIdx], yRow - 6.5, llOx + cols[cIdx], yRow, 'FRAME');
+      text(llOx + cols[cIdx] + 1.2, yRow - 4.5, 2.0, v);
+    });
+  });
+
+  add(0,'ENDSEC',0,'EOF');
+
+  const blob = new Blob([dxf.join('\r\n')], { type: 'application/dxf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${docNo.replace(/[^a-zA-Z0-9_-]/g, '_')}_SLD.dxf`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function printSheets() {
@@ -782,7 +1081,7 @@ function printSheets() {
     <html lang="en">
     <head>
       <meta charset="UTF-8">
-      <title>SLD & Motor Load List (A3 Landscape)</title>
+      <title>SLD & Load List (A3 Landscape)</title>
       <style>${styles}</style>
     </head>
     <body onload="setTimeout(function(){ window.print(); }, 300);">
