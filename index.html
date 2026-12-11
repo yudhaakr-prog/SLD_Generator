@@ -976,7 +976,7 @@ function renderAll() {
       }).join('');
 
   const perSheet = 4;
-  const llPerSheet = 30; // Pagination otomatis 30 baris per halaman A3 agar tidak overflow
+  const llPerSheet = 45; // Pagination otomatis 45 baris per halaman A3
   const sldSheetCount = Math.max(1, Math.ceil(summary.enriched.length / perSheet));
   const llSheetCount = Math.max(1, Math.ceil(summary.enriched.length / llPerSheet));
   const totalSheets = sldSheetCount + llSheetCount;
@@ -1121,7 +1121,7 @@ function exportAutoCAD() {
   const inc = getIncomingSpec(summary);
 
   const perSheet = 4;
-  const llPerSheet = 30;
+  const llPerSheet = 45;
   const sldSheetCount = Math.max(1, Math.ceil(summary.enriched.length / perSheet));
   const llSheetCount = Math.max(1, Math.ceil(summary.enriched.length / llPerSheet));
   const totalSheets = sldSheetCount + llSheetCount;
@@ -1319,7 +1319,7 @@ function exportAutoCAD() {
     const llChunk = summary.enriched.slice(p * llPerSheet, (p + 1) * llPerSheet);
     llChunk.forEach((m, i) => {
       const globalIdx = p * llPerSheet + i;
-      yRow -= 6.5;
+      yRow -= 5.2;
       const num = String(globalIdx + 1).padStart(2, '0');
       const c = m.resolved;
       const vals = [
@@ -1328,10 +1328,10 @@ function exportAutoCAD() {
         m.status.substring(0, 4), c.starter, `${c.breaker} (${c.bModel})`.substring(0, 23),
         c.contactor.substring(0, 14), c.tor.substring(0, 12), c.pwr
       ];
-      rect(llOx + cols[0], yRow - 6.5, llOx + cols[14], yRow, 'FRAME');
+      rect(llOx + cols[0], yRow - 5.2, llOx + cols[14], yRow, 'FRAME');
       vals.forEach((v, cIdx) => {
-        if (cIdx > 0) line(llOx + cols[cIdx], yRow - 6.5, llOx + cols[cIdx], yRow, 'FRAME');
-        text(llOx + cols[cIdx] + 0.9, yRow - 4.5, 1.85, v);
+        if (cIdx > 0) line(llOx + cols[cIdx], yRow - 5.2, llOx + cols[cIdx], yRow, 'FRAME');
+        text(llOx + cols[cIdx] + 0.9, yRow - 3.6, 1.65, v);
       });
     });
   }
