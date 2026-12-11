@@ -976,8 +976,10 @@ function renderAll() {
       }).join('');
 
   const perSheet = 4;
+  const llPerSheet = 30; // Pagination otomatis 30 baris per halaman A3 agar tidak overflow
   const sldSheetCount = Math.max(1, Math.ceil(summary.enriched.length / perSheet));
-  const totalSheets = sldSheetCount + 1;
+  const llSheetCount = Math.max(1, Math.ceil(summary.enriched.length / llPerSheet));
+  const totalSheets = sldSheetCount + llSheetCount;
   let html = '';
 
   for (let s = 0; s < sldSheetCount; s++) {
@@ -1016,77 +1018,92 @@ function renderAll() {
       </div>`;
   }
 
-  // Load List & Phase Conversion Calculation Schedule (English)
-  const rows = summary.enriched.map((m, i) => {
-    const num = String(i + 1).padStart(2, '0');
-    const c = m.resolved;
-    return `<tr>
-      <td>${i + 1}</td>
-      <td><strong>XP-${num}</strong></td>
-      <td style="text-align:left">${m.name}</td>
-      <td style="text-align:left">${m.spec}</td>
-      <td>${c.voltage}V</td>
-      <td>${m.phaseLabel}</td>
-      <td><strong>${m.kw}</strong></td>
-      <td>${c.current.toFixed(1)}</td>
-      <td>${m.status}</td>
-      <td>${c.starter}</td>
-      <td>QD-${num}: ${c.breaker} (${c.bModel})</td>
-      <td>${c.contactor}</td>
-      <td>${c.tor}</td>
-      <td>${c.pwr}</td>
-    </tr>`;
-  }).join('');
+  // Load List & Phase Conversion Calculation Schedule (Multi-Page)
+  for (let p = 0; p < llSheetCount; p++) {
+    const llChunk = summary.enriched.slice(p * llPerSheet, (p + 1) * llPerSheet);
+    const rows = llChunk.map((m, i) => {
+      const globalIdx = p * llPerSheet + i;
+      const num = String(globalIdx + 1).padStart(2, '0');
+      const c = m.resolved;
+      return `<tr>
+        <td>${globalIdx + 1}</td>
+        <td><strong>XP-${num}</strong></td>
+        <td style="text-align:left">${m.name}</td>
+        <td style="text-align:left">${m.spec}</td>
+        <td>${c.voltage}V</td>
+        <td>${m.phaseLabel}</td>
+        <td><strong>${m.kw}</strong></td>
+        <td>${c.current.toFixed(1)}</td>
+        <td>${m.status}</td>
+        <td>${c.starter}</td>
+        <td>QD-${num}: ${c.breaker} (${c.bModel})</td>
+        <td>${c.contactor}</td>
+        <td>${c.tor}</td>
+        <td>${c.pwr}</td>
+      </tr>`;
+    }).join('');
 
-  html += `
-    <div class="sheet">
-      <div class="frame">
-        <div class="canvas-area ll-wrap">
-          <div class="ll-header">
-            <h3>LOAD LIST &amp; 1-PHASE TO 3-PHASE BALANCING SCHEDULE</h3>
-            <span style="font-size:9.5px; font-weight:600;">INCOMING (${inc.devType}): ${inc.model} (${inc.rating}) | Cu Busbar: ${inc.bus}</span>
-          </div>
-          <div class="summary-grid">
-            <div class="sum-card">
-              <strong>1. 3-Phase (380V) Cont. Load</strong>
-              <span>${summary.kw3PCont.toFixed(2)} kW (${summary.i3PCont.toFixed(1)} A)</span>
-              <small>Standby 3-Ph: ${summary.kw3PStby.toFixed(2)} kW</small>
-            </div>
-            <div class="sum-card">
-              <strong>2. 1-Phase (220V) Cont. Per Phase</strong>
-              <span>L1:${summary.p1Cont.L1.toFixed(2)} | L2:${summary.p1Cont.L2.toFixed(2)} | L3:${summary.p1Cont.L3.toFixed(2)} kW</span>
-              <small>Current: L1=${summary.i1Cont.L1.toFixed(1)}A, L2=${summary.i1Cont.L2.toFixed(1)}A, L3=${summary.i1Cont.L3.toFixed(1)}A</small>
-            </div>
-            <div class="sum-card">
-              <strong>3. 1-Ph to 3-Ph Eq. Conversion</strong>
-              <span>${summary.kw1PEq3PCont.toFixed(2)} kW (3 &times; ${summary.max1PKwCont.toFixed(2)} kW)</span>
-              <small>Raw 1-Ph Cont: ${summary.total1PKwRawCont.toFixed(2)} kW | Max Ph: ${summary.max1PICont.toFixed(1)} A</small>
-            </div>
-            <div class="sum-card">
-              <strong>4. Total Design Cont. (3-Ph Eq.)</strong>
-              <span>${summary.kwTotalContEq3P.toFixed(2)} kW (${summary.iMaxPhaseCont.toFixed(1)} A/ph)</span>
-              <small>Connected Raw Total: ${summary.kwTotalConnectedRaw.toFixed(2)} kW (${summary.enriched.length} Units)</small>
-            </div>
-          </div>
-          <table class="ll">
-            <thead>
-              <tr>
-                <th>No</th><th>Tag</th><th>Load Description</th><th>Specification</th><th>Volt</th><th>Phase</th><th>kW</th>
-                <th>In (A)</th><th>Duty</th><th>Type</th><th>Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>TOR</th><th>Field Power Cable</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-          <div class="ll-note">
-            <strong>Load Calculation &amp; Conversion Basis:</strong>
-            (1) 1-Phase 220V loads are balanced across L1, L2, L3 and converted to equivalent 3-phase symmetrical load using worst-phase method: <em>P<sub>eq,3&phi;</sub> = 3 &times; max(P<sub>L1</sub>, P<sub>L2</sub>, P<sub>L3</sub>) = 3 &times; ${summary.max1PKwCont.toFixed(2)} = ${summary.kw1PEq3PCont.toFixed(2)} kW</em>.
-            (2) Total Continuous Design Load = <em>${summary.kw3PCont.toFixed(2)} kW (3&phi;) + ${summary.kw1PEq3PCont.toFixed(2)} kW (1&phi; eq.) = ${summary.kwTotalContEq3P.toFixed(2)} kW</em> (Max Phase Current = <em>${summary.iMaxPhaseCont.toFixed(1)} A</em>).
-            (3) Incoming Feeder Cable: <em>${inc.incCable}</em> | Main Busbar: <em>Cu ${inc.bus}</em>.
-          </div>
+    const summaryCardsHTML = p === 0 ? `
+      <div class="summary-grid">
+        <div class="sum-card">
+          <strong>1. 3-Phase (380V) Cont. Load</strong>
+          <span>${summary.kw3PCont.toFixed(2)} kW (${summary.i3PCont.toFixed(1)} A)</span>
+          <small>Standby 3-Ph: ${summary.kw3PStby.toFixed(2)} kW</small>
         </div>
-        ${titleBlockHTML(totalSheets, totalSheets, 'LOAD LIST & PHASE CONVERSION')}
-      </div>
-    </div>`;
+        <div class="sum-card">
+          <strong>2. 1-Phase (220V) Cont. Per Phase</strong>
+          <span>L1:${summary.p1Cont.L1.toFixed(2)} | L2:${summary.p1Cont.L2.toFixed(2)} | L3:${summary.p1Cont.L3.toFixed(2)} kW</span>
+          <small>Current: L1=${summary.i1Cont.L1.toFixed(1)}A, L2=${summary.i1Cont.L2.toFixed(1)}A, L3=${summary.i1Cont.L3.toFixed(1)}A</small>
+        </div>
+        <div class="sum-card">
+          <strong>3. 1-Ph to 3-Ph Eq. Conversion</strong>
+          <span>${summary.kw1PEq3PCont.toFixed(2)} kW (3 &times; ${summary.max1PKwCont.toFixed(2)} kW)</span>
+          <small>Raw 1-Ph Cont: ${summary.total1PKwRawCont.toFixed(2)} kW | Max Ph: ${summary.max1PICont.toFixed(1)} A</small>
+        </div>
+        <div class="sum-card">
+          <strong>4. Total Design Cont. (3-Ph Eq.)</strong>
+          <span>${summary.kwTotalContEq3P.toFixed(2)} kW (${summary.iMaxPhaseCont.toFixed(1)} A/ph)</span>
+          <small>Connected Raw Total: ${summary.kwTotalConnectedRaw.toFixed(2)} kW (${summary.enriched.length} Units)</small>
+        </div>
+      </div>` : '';
+
+    const noteHTML = p === llSheetCount - 1 ? `
+      <div class="ll-note">
+        <strong>Load Calculation &amp; Conversion Basis:</strong>
+        (1) 1-Phase 220V loads are balanced across L1, L2, L3 and converted to equivalent 3-phase symmetrical load using worst-phase method: <em>P<sub>eq,3&phi;</sub> = 3 &times; max(P<sub>L1</sub>, P<sub>L2</sub>, P<sub>L3</sub>) = 3 &times; ${summary.max1PKwCont.toFixed(2)} = ${summary.kw1PEq3PCont.toFixed(2)} kW</em>.
+        (2) Total Continuous Design Load = <em>${summary.kw3PCont.toFixed(2)} kW (3&phi;) + ${summary.kw1PEq3PCont.toFixed(2)} kW (1&phi; eq.) = ${summary.kwTotalContEq3P.toFixed(2)} kW</em> (Max Phase Current = <em>${summary.iMaxPhaseCont.toFixed(1)} A</em>).
+        (3) Incoming Feeder Cable: <em>${inc.incCable}</em> | Main Busbar: <em>Cu ${inc.bus}</em>.
+      </div>` : `<div class="ll-note"><em>Continued on next sheet...</em></div>`;
+
+    const currentSheetNo = sldSheetCount + p + 1;
+    const sheetTitle = llSheetCount > 1
+      ? `LOAD LIST & PHASE CONVERSION (${p + 1}/${llSheetCount})`
+      : 'LOAD LIST & PHASE CONVERSION';
+
+    html += `
+      <div class="sheet">
+        <div class="frame">
+          <div class="canvas-area ll-wrap">
+            <div class="ll-header">
+              <h3>LOAD LIST &amp; 1-PHASE TO 3-PHASE BALANCING SCHEDULE ${llSheetCount > 1 ? `(PART ${p + 1} OF ${llSheetCount})` : ''}</h3>
+              <span style="font-size:9.5px; font-weight:600;">INCOMING (${inc.devType}): ${inc.model} (${inc.rating}) | Cu Busbar: ${inc.bus}</span>
+            </div>
+            ${summaryCardsHTML}
+            <table class="ll">
+              <thead>
+                <tr>
+                  <th>No</th><th>Tag</th><th>Load Description</th><th>Specification</th><th>Volt</th><th>Phase</th><th>kW</th>
+                  <th>In (A)</th><th>Duty</th><th>Type</th><th>Breaker (MCCB/MCB)</th><th>Contactor / VFD</th><th>TOR</th><th>Field Power Cable</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+            ${noteHTML}
+          </div>
+          ${titleBlockHTML(currentSheetNo, totalSheets, sheetTitle)}
+        </div>
+      </div>`;
+  }
 
   document.getElementById('outputSheets').innerHTML = html;
 }
@@ -1104,8 +1121,10 @@ function exportAutoCAD() {
   const inc = getIncomingSpec(summary);
 
   const perSheet = 4;
+  const llPerSheet = 30;
   const sldSheetCount = Math.max(1, Math.ceil(summary.enriched.length / perSheet));
-  const totalSheets = sldSheetCount + 1;
+  const llSheetCount = Math.max(1, Math.ceil(summary.enriched.length / llPerSheet));
+  const totalSheets = sldSheetCount + llSheetCount;
 
   let dxf = [];
   const add = (...lines) => lines.forEach(l => dxf.push(String(l)));
@@ -1277,38 +1296,45 @@ function exportAutoCAD() {
     });
   }
 
-  const llOx = sldSheetCount * 440;
-  drawA3Frame(llOx, totalSheets, 'LOAD LIST & PHASE CONVERSION');
-  text(llOx + 8, 272, 3.4, 'LOAD LIST & 1-PHASE TO 3-PHASE BALANCING SCHEDULE');
-  text(llOx + 8, 266, 2.3, `INCOMING (${inc.devType}): ${inc.model} (${inc.rating}) | Cu Busbar: ${inc.bus} | Cable: ${inc.incCable}`);
-  text(llOx + 8, 260, 2.3, `3-Ph Cont: ${summary.kw3PCont.toFixed(2)} kW (${summary.i3PCont.toFixed(1)}A) | 1-Ph L1:${summary.p1Cont.L1.toFixed(2)}kW L2:${summary.p1Cont.L2.toFixed(2)}kW L3:${summary.p1Cont.L3.toFixed(2)}kW | 1-Ph->3-Ph Eq: ${summary.kw1PEq3PCont.toFixed(2)} kW | Total Cont Eq: ${summary.kwTotalContEq3P.toFixed(2)} kW (${summary.iMaxPhaseCont.toFixed(1)}A/ph)`);
-
   const cols = [8, 15, 30, 68, 108, 121, 144, 158, 172, 192, 211, 254, 282, 305, 326];
   const headers = ['No', 'Tag', 'Load Description', 'Specification', 'Volt', 'Phase', 'kW', 'In(A)', 'Duty', 'Type', 'Breaker', 'Contactor/VFD', 'TOR', 'Field Cable'];
-  let yRow = 252;
-  rect(llOx + cols[0], yRow - 7, llOx + cols[14], yRow, 'FRAME');
-  headers.forEach((h, cIdx) => {
-    if (cIdx > 0) line(llOx + cols[cIdx], yRow - 7, llOx + cols[cIdx], yRow, 'FRAME');
-    text(llOx + cols[cIdx] + 1.0, yRow - 4.8, 2.0, h);
-  });
 
-  summary.enriched.forEach((m, i) => {
-    yRow -= 6.5;
-    if (yRow < 14) return;
-    const num = String(i + 1).padStart(2, '0');
-    const c = m.resolved;
-    const vals = [
-      String(i + 1), `XP-${num}`, m.name.substring(0, 19), m.spec.substring(0, 20),
-      `${c.voltage}V`, m.phaseLabel, String(m.kw), c.current.toFixed(1),
-      m.status.substring(0, 4), c.starter, `${c.breaker} (${c.bModel})`.substring(0, 23),
-      c.contactor.substring(0, 14), c.tor.substring(0, 12), c.pwr
-    ];
-    rect(llOx + cols[0], yRow - 6.5, llOx + cols[14], yRow, 'FRAME');
-    vals.forEach((v, cIdx) => {
-      if (cIdx > 0) line(llOx + cols[cIdx], yRow - 6.5, llOx + cols[cIdx], yRow, 'FRAME');
-      text(llOx + cols[cIdx] + 0.9, yRow - 4.5, 1.85, v);
+  for (let p = 0; p < llSheetCount; p++) {
+    const llOx = (sldSheetCount + p) * 440;
+    const currentSheetNo = sldSheetCount + p + 1;
+    const subTitle = llSheetCount > 1 ? `LOAD LIST (${p + 1}/${llSheetCount})` : 'LOAD LIST & PHASE CONVERSION';
+
+    drawA3Frame(llOx, currentSheetNo, subTitle);
+    text(llOx + 8, 272, 3.4, `LOAD LIST & 1-PHASE TO 3-PHASE BALANCING SCHEDULE ${llSheetCount > 1 ? `(PART ${p + 1} OF ${llSheetCount})` : ''}`);
+    text(llOx + 8, 266, 2.3, `INCOMING (${inc.devType}): ${inc.model} (${inc.rating}) | Cu Busbar: ${inc.bus} | Cable: ${inc.incCable}`);
+    text(llOx + 8, 260, 2.3, `3-Ph Cont: ${summary.kw3PCont.toFixed(2)} kW (${summary.i3PCont.toFixed(1)}A) | 1-Ph L1:${summary.p1Cont.L1.toFixed(2)}kW L2:${summary.p1Cont.L2.toFixed(2)}kW L3:${summary.p1Cont.L3.toFixed(2)}kW | 1-Ph->3-Ph Eq: ${summary.kw1PEq3PCont.toFixed(2)} kW | Total Cont Eq: ${summary.kwTotalContEq3P.toFixed(2)} kW (${summary.iMaxPhaseCont.toFixed(1)}A/ph)`);
+
+    let yRow = 252;
+    rect(llOx + cols[0], yRow - 7, llOx + cols[14], yRow, 'FRAME');
+    headers.forEach((h, cIdx) => {
+      if (cIdx > 0) line(llOx + cols[cIdx], yRow - 7, llOx + cols[cIdx], yRow, 'FRAME');
+      text(llOx + cols[cIdx] + 1.0, yRow - 4.8, 2.0, h);
     });
-  });
+
+    const llChunk = summary.enriched.slice(p * llPerSheet, (p + 1) * llPerSheet);
+    llChunk.forEach((m, i) => {
+      const globalIdx = p * llPerSheet + i;
+      yRow -= 6.5;
+      const num = String(globalIdx + 1).padStart(2, '0');
+      const c = m.resolved;
+      const vals = [
+        String(globalIdx + 1), `XP-${num}`, m.name.substring(0, 19), m.spec.substring(0, 20),
+        `${c.voltage}V`, m.phaseLabel, String(m.kw), c.current.toFixed(1),
+        m.status.substring(0, 4), c.starter, `${c.breaker} (${c.bModel})`.substring(0, 23),
+        c.contactor.substring(0, 14), c.tor.substring(0, 12), c.pwr
+      ];
+      rect(llOx + cols[0], yRow - 6.5, llOx + cols[14], yRow, 'FRAME');
+      vals.forEach((v, cIdx) => {
+        if (cIdx > 0) line(llOx + cols[cIdx], yRow - 6.5, llOx + cols[cIdx], yRow, 'FRAME');
+        text(llOx + cols[cIdx] + 0.9, yRow - 4.5, 1.85, v);
+      });
+    });
+  }
 
   add(0,'ENDSEC',0,'EOF');
 
